@@ -1,0 +1,3102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiForge 10,000 — 詞根與檢定實戰單字系統（GitHub Gist 雲端同步版）</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-hover {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP HEADER & SYNC STATUS BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-2">
+        <!-- Brand Logo -->
+        <button id="brandHomeBtn" class="flex items-center gap-2.5 text-left group focus:outline-none min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="font-extrabold text-slate-900 tracking-tight text-sm sm:text-lg leading-none truncate">
+              LexiForge <span class="text-indigo-600">10,000</span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium hidden sm:block mt-0.5">詞根與檢定實戰系統 · GitHub Gist 雲端同步版</p>
+          </div>
+        </button>
+
+        <!-- Right Controls: Audio Speed + Sync Status Pill + Quick Sync Button -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="speechRateToggle" title="切換語音朗讀速度" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+            <span>🔊</span>
+            <span id="speechRateLabel">1.0x</span>
+          </button>
+
+          <!-- Sync Status Badge (clicks to open Sync tab) -->
+          <button id="headerSyncStatusBtn" title="前往雲端同步設定" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all bg-amber-50 border-amber-200 text-amber-800 hover:brightness-95">
+            <span id="headerSyncLabel">⚠️ 未設定同步</span>
+            <span id="headerSyncTime" class="hidden md:inline text-[10px] font-medium opacity-75"></span>
+          </button>
+
+          <!-- One-Tap Manual Smart Sync Button -->
+          <button id="headerQuickSyncBtn" title="立即執行智慧同步 (Smart Sync)" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition-all active:scale-95">
+            <span id="headerQuickSyncIcon">🔄</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-2 -mb-px" aria-label="主導覽列">
+        <button data-tab="units" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">
+          <span>🗺️</span><span>500 單元地圖</span>
+        </button>
+        <button data-tab="srs" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">
+          <span>⏱️</span><span>今日複習 SRS</span>
+          <span id="navDueBadge" class="ml-0.5 px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-700">0</span>
+        </button>
+        <button data-tab="roots" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">
+          <span>🌱</span><span>詞根家族</span>
+        </button>
+        <button data-tab="mistakes" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">
+          <span>🔥</span><span>錯題強化</span>
+          <span id="navMistakeBadge" class="ml-0.5 px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">0</span>
+        </button>
+        <button data-tab="sync" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">
+          <span>☁️</span><span>雲端同步 &amp; 備份</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
+    <!-- Dynamic content rendered by JS -->
+  </main>
+
+  <!-- ==================== MODAL & TOAST CONTAINERS ==================== -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modalContent" class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full max-h-[90vh] overflow-y-auto animate-fade"></div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+       * 1. STORAGE KEYS & CREDENTIALS (NEVER UPLOADED TO GIST)
+       * ========================================================================= */
+      const LS_KEYS = {
+        STATE: "lexiforge_state_v2",
+        GH_TOKEN: "lexiforge_gh_token",
+        GH_GIST_ID: "lexiforge_gh_gist_id",
+        GEMINI_KEY: "lexiforge_gemini_key",
+        AUTO_SYNC: "lexiforge_auto_sync",
+        LAST_SYNCED: "lexiforge_last_synced"
+      };
+
+      const GIST_FILENAME = "lexiforge-sync-data.json";
+      const DAY_MS = 24 * 60 * 60 * 1000;
+
+      /* =========================================================================
+       * 2. BUILT-IN COMPLETE DATA: UNIT 1 & UNIT 2 (40 CURATED WORDS)
+       * ========================================================================= */
+      const BUILTIN_UNITS = {
+        1: {
+          unitId: 1,
+          title: "核心詞根 I：hibit / tend / pand / vid / spec / sens / men / sol",
+          track: "core",
+          description: "精選 20 個已學核心詞根高頻字：涵蓋禁止抑制、延伸擴張、勘察監控、感官共識、導師提及與堅固隔離。",
+          words: [
+            {
+              id: "u1_w1", word: "prohibit", ipa: "/prəˈhɪbɪt/", pos: "v.",
+              meaning: "（以法律、合約或規範）明文禁止、阻止",
+              root: "pro- + hibit", rootFamily: "hibit / hab (持有)",
+              rootExplain: "pro-（在前面）+ hibit（拉丁文 habere = 持有、握住）→「在前面伸手攔住不放行」→ 嚴格禁止。",
+              exampleEn: "The non-disclosure agreement strictly prohibits sharing circuit schematics with outside vendors.",
+              exampleZh: "這份保密協議嚴格禁止將電路原理圖分享給外部供應商。",
+              quiz: {
+                sentence: "Laboratory safety regulations strictly _____ unauthorized personnel from entering the high-voltage zone.",
+                options: ["prohibit", "exhibit", "extend", "isolate"],
+                answerIndex: 0,
+                explanation: "prohibit + 人 + from + V-ing 是法務與安全規範最高頻的句型，意為「明文禁止某人做某事」。"
+              }
+            },
+            {
+              id: "u1_w2", word: "exhibit", ipa: "/ɪɡˈzɪbɪt/", pos: "v. / n.",
+              meaning: "展現出（特性/現象）、展覽；【合約】附件、證物",
+              root: "ex- + hibit", rootFamily: "hibit / hab (持有)",
+              rootExplain: "ex-（向外）+ hibit（握住、持有）→「往外拿出來展示給眾人看」→ 表現出、展覽；合約附件 (Exhibit A)。",
+              exampleEn: "The prototype exhibited unexpected voltage drops during the continuous full-load stress test.",
+              exampleZh: "該原型機在連續滿載壓力測試期間表現出意外的電壓驟降。",
+              quiz: {
+                sentence: "Under extreme cold, lithium batteries often _____ a noticeable reduction in discharge capacity.",
+                options: ["inhibit", "exhibit", "prohibit", "consent"],
+                answerIndex: 1,
+                explanation: "工程與實驗數據報告常用 exhibit 表示「表現出、呈現某種物理特性或現象」。"
+              }
+            },
+            {
+              id: "u1_w3", word: "inhibit", ipa: "/ɪnˈhɪbɪt/", pos: "v.",
+              meaning: "抑制、減緩、阻礙（反應、雜訊或成長）",
+              root: "in- + hibit", rootFamily: "hibit / hab (持有)",
+              rootExplain: "in-（在裡面）+ hibit（握住）→「在內部緊緊拉住不讓它發揮」→ 抑制、約束反應速率或干擾。",
+              exampleEn: "Adding a copper shielding layer helps inhibit electromagnetic interference on analog traces.",
+              exampleZh: "增加一層銅屏蔽有助於抑制類比走線上的電磁干擾。",
+              quiz: {
+                sentence: "Applying a conformal coating to the PCB can effectively _____ corrosion in humid environments.",
+                options: ["expand", "inhibit", "mentor", "survey"],
+                answerIndex: 1,
+                explanation: "inhibit 強調「抑制、減緩某種化學或物理現象的發生」，不同於規章制度的 prohibit。"
+              }
+            },
+            {
+              id: "u1_w4", word: "extend", ipa: "/ɪkˈstend/", pos: "v.",
+              meaning: "（一維線性）延長期限、延伸距離、給予（邀請/保固）",
+              root: "ex- + tend", rootFamily: "tend / tens (拉伸)",
+              rootExplain: "ex-（向外）+ tend（拉丁文 tendere = 拉伸、拉緊）→「把一條線往外拉長」→ 延長截止日、續約、延長保固。",
+              exampleEn: "The client agreed to extend the firmware delivery deadline by two weeks.",
+              exampleZh: "客戶同意將韌體交付的截止期限延長兩週。",
+              quiz: {
+                sentence: "Due to chip supply delays, the project lead requested to _____ the delivery deadline by ten days.",
+                options: ["expand", "extend", "isolate", "mention"],
+                answerIndex: 1,
+                explanation: "時間軸上的「延長期限、續約、延長保固」屬於一維線性拉長，必須用 extend（名詞 extension）。"
+              }
+            },
+            {
+              id: "u1_w5", word: "expand", ipa: "/ɪkˈspænd/", pos: "v.",
+              meaning: "（多維度）擴張版圖、擴充容量、體積熱膨脹",
+              root: "ex- + pand", rootFamily: "pand / pass (展開)",
+              rootExplain: "ex-（向外）+ pand（拉丁文 pandere = 攤開、展開）→「向四面八方攤開膨脹」→ 擴充產能、記憶體或體積膨脹。",
+              exampleEn: "Engineers can expand the board's flash storage via an external SPI memory chip.",
+              exampleZh: "工程師可透過外部 SPI 記憶體晶片來擴充開發板的快閃儲存空間。",
+              quiz: {
+                sentence: "Aluminum enclosures slightly _____ when exposed to high operating temperatures inside the server rack.",
+                options: ["extend", "expand", "prohibit", "survey"],
+                answerIndex: 1,
+                explanation: "物理熱膨脹、擴充產能或記憶體容量屬於多維度變大，應使用 expand（名詞 expansion）。"
+              }
+            },
+            {
+              id: "u1_w6", word: "intense", ipa: "/ɪnˈtens/", pos: "adj.",
+              meaning: "強烈的、劇烈的、高度緊繃的（強調物理或競爭強度）",
+              root: "in- + tens", rootFamily: "tend / tens (拉伸)",
+              rootExplain: "in-（加強）+ tens（拉緊 stretch，同 tend）→「弦被拉到最緊繃的狀態」→ 強烈的、白熱化的。",
+              exampleEn: "The semiconductor foundry sector faces intense competition over next-generation lithography yields.",
+              exampleZh: "晶圓代工產業在次世代微影製程良率方面正面臨激烈的競爭。",
+              quiz: {
+                sentence: "During continuous full-load operation, the MOSFET generates _____ heat requiring active cooling.",
+                options: ["extensive", "intense", "solitary", "non-refundable"],
+                answerIndex: 1,
+                explanation: "intense 強調「強度極高」（如 intense heat 高熱、intense competition 激烈競爭）。"
+              }
+            },
+            {
+              id: "u1_w7", word: "intensive", ipa: "/ɪnˈtensɪv/", pos: "adj.",
+              meaning: "密集的、高投入的、集訓式的（短時間集中大量資源）",
+              root: "in- + tens + -ive", rootFamily: "tend / tens (拉伸)",
+              rootExplain: "intense（高度集中）+ -ive →「在有限時間或空間內密集投入大量人力或資本」→ 密集課程、資本密集。",
+              exampleEn: "New hires complete a two-week intensive training workshop on embedded RTOS debugging.",
+              exampleZh: "新進員工會完成為期兩週的嵌入式即時作業系統除錯密集工作坊。",
+              quiz: {
+                sentence: "Wafer fabrication is a highly capital-_____ industry that demands billions in optical equipment.",
+                options: ["intense", "intensive", "extensive", "solid"],
+                answerIndex: 1,
+                explanation: "capital-intensive（資本密集）、labor-intensive（勞力密集）與 intensive course（密集課程）固定使用 intensive。"
+              }
+            },
+            {
+              id: "u1_w8", word: "extensive", ipa: "/ɪkˈstensɪv/", pos: "adj.",
+              meaning: "廣泛的、大規模的、涵蓋範圍極廣的",
+              root: "ex- + tens + -ive", rootFamily: "tend / tens (拉伸)",
+              rootExplain: "ex-（向外）+ tens（拉伸）+ -ive →「向外延伸覆蓋極大面積或領域」→ 廣泛的、全面的。",
+              exampleEn: "The QA team ran extensive field tests across four climate zones prior to mass production.",
+              exampleZh: "品保團隊在量產前跨越四個氣候區進行了廣泛的實地測試。",
+              quiz: {
+                sentence: "The candidate has _____ experience in STM32 firmware, Zephyr RTOS, and industrial bus protocols.",
+                options: ["intense", "extensive", "sole", "solid"],
+                answerIndex: 1,
+                explanation: "extensive 強調「覆蓋範圍廣、涵蓋面全面」，最常搭配 experience、research 與 testing。"
+              }
+            },
+            {
+              id: "u1_w9", word: "survey", ipa: "/ˈsɜːrveɪ/ (n.) /sərˈveɪ/ (v.)", pos: "n. / v.",
+              meaning: "問卷調查、全面評估；【工程】現場勘察、測繪",
+              root: "sur- + vey", rootFamily: "vid / vis / vey (看)",
+              rootExplain: "sur-（上方，同 super-）+ vey（拉丁文 videre = 看）→「站在高處由上往下全面查看」→ 調查、勘察。",
+              exampleEn: "Engineers surveyed the factory floor before installing the automated assembly line.",
+              exampleZh: "工程師在安裝自動化組裝產線前，先勘察測量了廠房地面。",
+              quiz: {
+                sentence: "Before finalizing the cleanroom layout, facility engineers must _____ the floor for vibration sources.",
+                options: ["survey", "surveillance", "sensation", "solitude"],
+                answerIndex: 0,
+                explanation: "must 後方需要原形動詞；survey 當動詞意為「勘察、全面評估」，而 surveillance 僅能當不可數名詞。"
+              }
+            },
+            {
+              id: "u1_w10", word: "surveillance", ipa: "/sərˈveɪləns/", pos: "n. [U]",
+              meaning: "嚴密監視、全天候安防監控（不可數名詞）",
+              root: "sur- + veill + -ance", rootFamily: "vid / vis / vey (看)",
+              rootExplain: "sur-（上方）+ veill（古法文保持清醒盯著看，同 vigilant 警覺）+ -ance →「在頭頂上全天候緊盯監控」。",
+              exampleEn: "The cleanroom entrance is restricted and kept under 24-hour video surveillance.",
+              exampleZh: "無塵室入口受到管制，並處於 24 小時視訊監控之下。",
+              quiz: {
+                sentence: "To prevent intellectual property leaks, the prototype lab remains under continuous camera _____.",
+                options: ["survey", "surveillance", "consensus", "specimen"],
+                answerIndex: 1,
+                explanation: "under surveillance 為固定搭配，意為「處於嚴密監控之下」，注意不可數且不加 s。"
+              }
+            },
+            {
+              id: "u1_w11", word: "specimen", ipa: "/ˈspesɪmən/", pos: "n.",
+              meaning: "【顯微鏡/材料】試片、標本、檢體、待測樣本",
+              root: "spec + -men", rootFamily: "spec / spic (觀察)",
+              rootExplain: "spec（拉丁文 specere = 看、觀察，同 inspect 檢查、spectrum 光譜）+ -men →「專門製備供檢視觀察的樣本」。",
+              exampleEn: "The silicon wafer specimen was sputter-coated with gold prior to SEM imaging.",
+              exampleZh: "在進行掃描式電子顯微鏡成像前，該矽晶圓試片先經過了濺鍍鍍金處理。",
+              quiz: {
+                sentence: "The materials researcher placed the polished metal _____ onto the microscope stage for grain analysis.",
+                options: ["specimen", "sentiment", "mentor", "rundown"],
+                answerIndex: 0,
+                explanation: "放進光學或電子顯微鏡中觀測的晶圓切片、金相樣品或生物樣本，專業英文稱為 specimen（試片/標本）。"
+              }
+            },
+            {
+              id: "u1_w12", word: "sensation", ipa: "/senˈseɪʃn/", pos: "n.",
+              meaning: "生理感覺、觸覺知覺；轟動一時的事件或產品",
+              root: "sens + -ation", rootFamily: "sens / sent (感覺)",
+              rootExplain: "sens（拉丁文 sentire = 感覺，同 sensor 感測器）+ -ation → 感官接收刺激產生的知覺，或震撼市場的轟動。",
+              exampleEn: "The rotary encoder is designed to deliver a crisp tactile sensation with every detent.",
+              exampleZh: "這款旋轉編碼器經設計可在每個段位轉動時提供清晰的觸覺回饋感。",
+              quiz: {
+                sentence: "The startup's ultra-low-power AI camera chip became an overnight _____ at the international trade show.",
+                options: ["sensation", "surveillance", "solitude", "consent"],
+                answerIndex: 0,
+                explanation: "an overnight sensation 是商業新聞高頻搭配，意為「一夜爆紅／轟動一時的焦點」。"
+              }
+            },
+            {
+              id: "u1_w13", word: "consensus", ipa: "/kənˈsensəs/", pos: "n.",
+              meaning: "共識、一致意見",
+              root: "con- + sens + -us", rootFamily: "sens / sent (感覺)",
+              rootExplain: "con-（一起、共同）+ sens（感覺、看法）+ -us →「大家心裡的感覺與判斷完全一致」→ 共識。",
+              exampleEn: "After reviewing the power benchmarks, the engineering committee reached a consensus on the MCU.",
+              exampleZh: "審查完功耗基準數據後，工程委員會針對微控制器的選型達成了共識。",
+              quiz: {
+                sentence: "After two hours of debate, the design team finally reached a _____ on the final PCB dimensions.",
+                options: ["consensus", "specimen", "mentee", "solitude"],
+                answerIndex: 0,
+                explanation: "reach a consensus（達成共識）是商務會議與技術評審最核心的搭配詞。"
+              }
+            },
+            {
+              id: "u1_w14", word: "consent", ipa: "/kənˈsent/", pos: "n. / v.",
+              meaning: "（正式或法務上的）同意、許可、准許",
+              root: "con- + sent", rootFamily: "sens / sent (感覺)",
+              rootExplain: "con-（一起）+ sent（感覺，拉丁文 sentire）→「心意相通、點頭答應」→ 書面同意、法務許可。",
+              exampleEn: "No user telemetry may be transmitted to external servers without explicit written consent.",
+              exampleZh: "未經明確書面同意，不得將任何使用者遙測資料傳輸至外部伺服器。",
+              quiz: {
+                sentence: "Under the licensing terms, the vendor cannot subcontract core modules without prior written _____.",
+                options: ["consent", "sensation", "survey", "extension"],
+                answerIndex: 0,
+                explanation: "prior written consent（事前書面同意）是商業合約與保密條款中出現率極高的法務用語。"
+              }
+            },
+            {
+              id: "u1_w15", word: "mentor", ipa: "/ˈmentɔːr/", pos: "n. / v.",
+              meaning: "導師、資深指導前輩；指導、帶領後輩",
+              root: "Mentor (*men-)", rootFamily: "men / ment (思考心智)",
+              rootExplain: "源自古希臘史詩《奧德賽》智者人名 Mentor，底層與印歐語根 *men-（思考、心智）同源 → 以智慧引導後輩的導師。",
+              exampleEn: "Senior embedded engineers are encouraged to mentor junior hires during their onboarding.",
+              exampleZh: "公司鼓勵資深嵌入式工程師在新人入職期間擔任其指導導師。",
+              quiz: {
+                sentence: "Each newly hired graduate is paired with an experienced technical _____ for six months of career guidance.",
+                options: ["mentor", "mentee", "specimen", "cap"],
+                answerIndex: 0,
+                explanation: "mentor 指提供長期職涯與技術經驗傳承的資深前輩（相對地，受指導的新人稱為 mentee）。"
+              }
+            },
+            {
+              id: "u1_w16", word: "mentee", ipa: "/ˌmenˈtiː/", pos: "n.",
+              meaning: "受指導者、徒弟、被帶領的新人",
+              root: "ment + -ee", rootFamily: "men / ment (思考心智)",
+              rootExplain: "mentor 字根 + 字尾 -ee（表示「動作的承受者」，同 employee 僱員、trainee 受訓者）→ 接受導師指導的人。",
+              exampleEn: "A healthy mentor-mentee relationship relies on open technical feedback and regular check-ins.",
+              exampleZh: "良好的師徒指導關係建立在坦誠的技術回饋與定期交流之上。",
+              quiz: {
+                sentence: "In our R&D coaching program, every _____ prepares a list of engineering questions before meeting their advisor.",
+                options: ["mentee", "mentor", "surveillance", "consensus"],
+                answerIndex: 0,
+                explanation: "字尾 -ee 代表「接受動作的人」，因此準備問題向導師（advisor/mentor）請教的是 mentee（受指導者）。"
+              }
+            },
+            {
+              id: "u1_w17", word: "mention", ipa: "/ˈmenʃn/", pos: "v. / n.",
+              meaning: "提及、說起（⚠️ 及物動詞，後面不可加 about）",
+              root: "ment + -ion", rootFamily: "men / ment (思考心智)",
+              rootExplain: "ment-（印歐語根 *men- = 思考、記憶，同 mental）+ -ion →「把某事喚回對方腦海記憶中」→ 順帶提及。",
+              exampleEn: "The supplier did not mention the extended lead time for automotive-grade microcontrollers.",
+              exampleZh: "供應商沒有提及車規級微控制器交期延長一事。",
+              quiz: {
+                sentence: "In the quotation email, the sales rep forgot to _____ whether calibration certificates were included.",
+                options: ["mention", "inhibit", "isolate", "expand"],
+                answerIndex: 0,
+                explanation: "mention 為及物動詞，直接接名詞、V-ing 或 whether/that 子句，切記不可誤寫為 mention about。"
+              }
+            },
+            {
+              id: "u1_w18", word: "solid", ipa: "/ˈsɑːlɪd/", pos: "adj. / n.",
+              meaning: "紮實可靠的、堅固的；固態的、固體（⚠️ 與 solitude 無關）",
+              root: "solidus", rootFamily: "solidus (堅固完整)",
+              rootExplain: "源自拉丁文 solidus（堅固、密實完整的，與焊錫 solder 同源；與拉丁文 solus「孤單」為不同血緣假親戚）。",
+              exampleEn: "The proposed firmware architecture has a solid foundation with zero memory leaks.",
+              exampleZh: "擬議的韌體架構具備紮實可靠的基礎，且無記憶體洩漏。",
+              quiz: {
+                sentence: "The review panel praised the engineering team for presenting a _____ proposal backed by real test data.",
+                options: ["solid", "sole", "solitary", "non-refundable"],
+                answerIndex: 0,
+                explanation: "商業與技術審查常用 solid 修飾提案、架構或證據（solid proposal / solid evidence），意為「紮實可靠」。"
+              }
+            },
+            {
+              id: "u1_w19", word: "solitude", ipa: "/ˈsɑːlətuːd/", pos: "n. [U]",
+              meaning: "獨處、清靜（偏中性或享受專注的安靜，與 solid 無關）",
+              root: "sol + -tude", rootFamily: "solus (單獨唯一)",
+              rootExplain: "sol（拉丁文 solus = 單獨的、唯一的，同 solo / sole）+ -tude（狀態名詞字尾）→ 獨自一人的清靜狀態。",
+              exampleEn: "Many engineers prefer working in quiet solitude when debugging complex race conditions.",
+              exampleZh: "許多工程師在除錯複雜的競爭條件時，偏好在安靜獨處的環境中工作。",
+              quiz: {
+                sentence: "Seeking uninterrupted _____ to finish his thesis, David reserved a single study room at the library.",
+                options: ["solitude", "consensus", "sensation", "surveillance"],
+                answerIndex: 0,
+                explanation: "solitude 指不受打擾的「獨處與清靜」，源自 solus（單獨），不同於帶有負面悲傷感的 loneliness。"
+              }
+            },
+            {
+              id: "u1_w20", word: "isolate", ipa: "/ˈaɪsəleɪt/", pos: "v.",
+              meaning: "隔離、使電氣絕緣、獨立排查（故障模組）",
+              root: "isol + -ate", rootFamily: "solus (單獨唯一)",
+              rootExplain: "源自義大利文 isolato（像孤島一樣獨立分隔出來，與 island 及 solus 關聯）+ -ate → 隔離故障電路、電氣絕緣。",
+              exampleEn: "Optocouplers are used to electrically isolate the 3.3V microcontroller from the motor driver.",
+              exampleZh: "光耦合器用於將 3.3V 微控制器與馬達驅動器進行電氣隔離。",
+              quiz: {
+                sentence: "By disconnecting each sensor one by one, the technician managed to _____ the short circuit quickly.",
+                options: ["isolate", "expand", "compose", "mentor"],
+                answerIndex: 0,
+                explanation: "工程除錯高頻搭配 isolate a fault / short circuit，意為「隔離並鎖定故障源」。"
+              }
+            }
+          ]
+        },
+        2: {
+          unitId: 2,
+          title: "核心詞根 II 與商務實戰：tail / stitut / pos / corpor / 職場與合約",
+          track: "core",
+          description: "精選 20 個商務合約、職場求職、硬體結構與外來語高頻字，強化精準用字與同義辨析能力。",
+          words: [
+            {
+              id: "u2_w1", word: "detailed", ipa: "/ˈdiːteɪld/", pos: "adj.",
+              meaning: "詳盡的、細緻的（靜態形容詞，置於名詞前）",
+              root: "de- + tail + -ed", rootFamily: "tail (切割細分)",
+              rootExplain: "de-（完全）+ tail（古法文 tailler = 切割，同 tailor 裁縫、retail 零售）+ -ed → 徹底切分至細節的。",
+              exampleEn: "Please refer to the detailed schematic diagram attached in Exhibit A.",
+              exampleZh: "請參閱附件 A 中詳盡的電路原理圖。",
+              quiz: {
+                sentence: "The supplier submitted a _____ breakdown of the tooling and component costs.",
+                options: ["detailed", "detailing", "sole", "non-refundable"],
+                answerIndex: 0,
+                explanation: "修飾名詞 breakdown 表示這份文件本身內容詳盡（靜態特質），應置於名詞前使用形容詞 detailed。"
+              }
+            },
+            {
+              id: "u2_w2", word: "detailing", ipa: "/ˈdiːteɪlɪŋ/", pos: "v-ing / n.",
+              meaning: "詳細列舉說明（後位分詞修飾）；【工程】細部設計；精緻美容",
+              root: "de- + tail + -ing", rootFamily: "tail (切割細分)",
+              rootExplain: "detail + -ing → 放於文件名詞後方替代 which details...（詳細列出……的報告），或指工程細部製圖與車體精緻美容。",
+              exampleEn: "The engineer sent a report detailing the root causes of the intermittent power drop.",
+              exampleZh: "工程師寄出了一份詳細說明間歇性電壓驟降根本原因的報告。",
+              quiz: {
+                sentence: "Our QA lead circulated a memo _____ all three timing bugs found during overnight bench tests.",
+                options: ["detailing", "detailed", "solid", "composed"],
+                answerIndex: 0,
+                explanation: "此處為關係子句省略：a memo [which details] all three... → 簡化為主動分詞 detailing 放於名詞後方。"
+              }
+            },
+            {
+              id: "u2_w3", word: "rundown", ipa: "/ˈrʌndaʊn/", pos: "n.",
+              meaning: "（簡明扼要的）重點匯報、簡要說明（⚠️ 名詞合起來寫）",
+              root: "run + down", rootFamily: "phrasal / compound (複合詞)",
+              rootExplain: "由動詞片語 run down（沿清單一路往下快速瀏覽說明）轉化的複合名詞；注意動詞分寫 run down 另有追查、耗盡電量之意。",
+              exampleEn: "Could you give the director a quick rundown of this week's lab test progress?",
+              exampleZh: "你能給主管一份關於本週實驗室測試進度的簡要重點匯報嗎？",
+              quiz: {
+                sentence: "Before we inspect the PCB layout, let me give everyone a five-minute _____ of the project milestones.",
+                options: ["rundown", "specimen", "lid", "solitude"],
+                answerIndex: 0,
+                explanation: "give someone a quick rundown of... 是歐美職場會議超高頻片語，意為「快速簡述重點」。"
+              }
+            },
+            {
+              id: "u2_w4", word: "non-refundable", ipa: "/ˌnɑːn rɪˈfʌndəbl/", pos: "adj.",
+              meaning: "不可退還的、不退費的（訂金、機票、報名費）",
+              root: "non- + re- + fund + -able", rootFamily: "fund / found (資金傾倒)",
+              rootExplain: "non-（不可）+ re-（回）+ fund（拉丁文 fundere = 傾倒/資金）+ -able → 資金無法倒回退還的。",
+              exampleEn: "To confirm the reservation, the restaurant requires a $100 non-refundable deposit by credit card.",
+              exampleZh: "為確認訂位，餐廳要求以信用卡支付 100 美元不可退還的訂金。",
+              quiz: {
+                sentence: "Please double-check your travel dates before checkout, as promotional flight tickets are strictly _____.",
+                options: ["non-refundable", "extensive", "detailed", "solid"],
+                answerIndex: 0,
+                explanation: "non-refundable 是多益訂房、機票與商業合約條款的必考字，意為「不可退費的」。"
+              }
+            },
+            {
+              id: "u2_w5", word: "restriction", ipa: "/rɪˈstrɪkʃn/", pos: "n.",
+              meaning: "限制、約束條件（如飲食限制 dietary restriction、出口管制）",
+              root: "re- + strict + -ion", rootFamily: "strict / string (拉緊束縛)",
+              rootExplain: "re-（往回）+ strict（拉丁文 stringere = 拉緊、束縛）+ -ion → 往回拉緊所設定的限制條件。",
+              exampleEn: "Please inform the organizer in advance if any guest has a specific dietary restriction.",
+              exampleZh: "若有任何賓客有特定的飲食限制，請務必提前通知主辦方。",
+              quiz: {
+                sentence: "Because Megan is a vegetarian, the travel agent confirmed the restaurant can accommodate her dietary _____.",
+                options: ["restriction", "sensitivity", "sentiment", "rundown"],
+                answerIndex: 0,
+                explanation: "dietary restriction（飲食限制）是多益閱讀將素食者（vegetarian）或過敏者進行同義替換的經典考點。"
+              }
+            },
+            {
+              id: "u2_w6", word: "land", ipa: "/lænd/", pos: "v.",
+              meaning: "【職場/商務】歷經競爭成功拿到、錄取（工作）、拿下（大客戶/合約）",
+              root: "landian (上岸)", rootFamily: "phrasal / compound (複合詞)",
+              rootExplain: "源自古英語 landian（船靠岸、把魚拉上岸）→ 引申為歷經多輪面試或競標後，將稀缺好機會穩穩收入囊中。",
+              exampleEn: "She landed a part-time position as an embedded software intern after two technical interviews.",
+              exampleZh: "她在經歷兩輪技術面試後，成功錄取了嵌入式軟體實習生的兼職職位。",
+              quiz: {
+                sentence: "After presenting a strong firmware portfolio, David managed to _____ a coveted R&D internship.",
+                options: ["land", "solder", "inhibit", "isolate"],
+                answerIndex: 0,
+                explanation: "land a position / job / internship / major client 是職場中比 get 更生動、更有成就感的道地動詞。"
+              }
+            },
+            {
+              id: "u2_w7", word: "secure", ipa: "/sɪˈkjʊr/", pos: "v. / adj.",
+              meaning: "【正式】成功獲得、爭取到（融資/合約）；固定鎖緊；安全的",
+              root: "se- + cur", rootFamily: "cur (照料擔憂)",
+              rootExplain: "se-（沒有、分開）+ cure（拉丁文 cura = 擔憂，同 accurate）→ 沒有後顧之憂的；動詞引申為穩穩拿下或牢牢固定。",
+              exampleEn: "The hardware startup secured $5 million in Series A funding to scale up production.",
+              exampleZh: "這家硬體新創公司成功獲得 500 萬美元的 A 輪融資以擴大生產規模。",
+              quiz: {
+                sentence: "Place the microscope slide onto the stage and _____ it tightly with the metal stage clips.",
+                options: ["secure", "compose", "mention", "expand"],
+                answerIndex: 0,
+                explanation: "secure 在商業上意為「正式贏得（合約/融資）」，在實驗室與工程操作上則意為「牢牢固定住」。"
+              }
+            },
+            {
+              id: "u2_w8", word: "constitute", ipa: "/ˈkɑːnstətuːt/", pos: "v.",
+              meaning: "構成、組成（部分構成整體）；被視為、構成（違約/威脅）",
+              root: "con- + stitut", rootFamily: "stitut / stat (站立建立)",
+              rootExplain: "con-（一起）+ stitut（拉丁文 statuere = 站立、建立）→「若干部分站在一起建立成整體」或「構成某種法律要件」。",
+              exampleEn: "Unauthorized distribution of proprietary source code will constitute a breach of contract.",
+              exampleZh: "未經授權散播專有原始碼將構成違約。",
+              quiz: {
+                sentence: "Silicon wafers and precision testing _____ nearly sixty percent of the total fabrication expense.",
+                options: ["constitute", "survey", "solder", "prohibit"],
+                answerIndex: 0,
+                explanation: "表達「若干部分合計構成某一比例的整體」或「構成違約（constitute a breach）」時，主動使用 constitute。"
+              }
+            },
+            {
+              id: "u2_w9", word: "compose", ipa: "/kəmˈpoʊz/", pos: "v.",
+              meaning: "組成、構成（常以 be composed of 使用）；撰寫（信件/樂曲）",
+              root: "com- + pose", rootFamily: "pos / pon (放置)",
+              rootExplain: "com-（一起）+ pose（拉丁文 ponere = 放置 put，同 component 元件）→「把各個元件放在一起組合起來」。",
+              exampleEn: "The autonomous robotics division is composed of five hardware and firmware teams.",
+              exampleZh: "自動駕駛機器人部門由五支硬體與韌體團隊組成。",
+              quiz: {
+                sentence: "The lightweight drone frame is _____ of carbon-fiber panels and anodized aluminum brackets.",
+                options: ["composed", "constituted", "detailed", "landed"],
+                answerIndex: 0,
+                explanation: "表達「整體由……組成」時，標準被動結構是 be composed of（與主動的 consist of / comprise 等義）。"
+              }
+            },
+            {
+              id: "u2_w10", word: "incorporate", ipa: "/ɪnˈkɔːrpəreɪt/", pos: "v.",
+              meaning: "整合、納入、內建（使零件/技術成為系統的一部分）；註冊公司",
+              root: "in- + corpor + -ate", rootFamily: "corpor (身體主體)",
+              rootExplain: "in-（進入）+ corpor（拉丁文 corpus = 身體、主體，同 corporation 公司）+ -ate →「納進主體成為一體」。",
+              exampleEn: "A modern ski lift is a device incorporating a moving cable for carrying passengers up a hill.",
+              exampleZh: "現代滑雪纜車是一種內建移動纜索、用於載運乘客上山的裝置。",
+              quiz: {
+                sentence: "The revised board design will _____ an onboard SPI accelerometer to monitor tilt angles in real time.",
+                options: ["incorporate", "prohibit", "isolate", "mention"],
+                answerIndex: 0,
+                explanation: "工程規格與專利文件常用 incorporate（及分詞 incorporating）精準表示「內建、整合某元件或功能」。"
+              }
+            },
+            {
+              id: "u2_w11", word: "cap", ipa: "/kæp/", pos: "n. / v.",
+              meaning: "套蓋、封帽（鏡頭蓋/瓶蓋/防塵蓋/跳線帽）；【商務】上限、封頂",
+              root: "cappa (頭罩)", rootFamily: "cap / lid / cover (空間蓋具)",
+              rootExplain: "源自拉丁文 cappa（頭巾、罩子）→ 凡是「從頂端套住、旋緊或塞住開口的小型封蓋」（lens cap, bottle cap, jumper cap）。",
+              exampleEn: "Always place a dust cap over unused coaxial connectors and remember to remove the lens cap.",
+              exampleZh: "務必在未使用的同軸接頭上蓋上防塵蓋，且拍照前記得取下鏡頭蓋。",
+              quiz: {
+                sentence: "Before powering on the mirrorless camera, make sure you have removed the protective lens _____.",
+                options: ["cap", "lid", "rundown", "solder"],
+                answerIndex: 0,
+                explanation: "套在鏡頭前端、瓶口、輪胎氣門嘴或排針（jumper cap）頂端的小型封蓋固定使用 cap。"
+              }
+            },
+            {
+              id: "u2_w12", word: "lid", ipa: "/lɪd/", pos: "n.",
+              meaning: "（可掀開或平蓋在容器頂部的）寬扁蓋子、筆電上蓋、眼皮",
+              root: "hlid (覆蓋板)", rootFamily: "cap / lid / cover (空間蓋具)",
+              rootExplain: "源自古英語 hlid（門板、覆蓋物）→ 指平蓋在鍋碗、箱子上方或帶有鉸鏈可掀開的蓋子（pot lid, laptop lid）。",
+              exampleEn: "Closing the laptop lid automatically puts the development workstation into sleep mode.",
+              exampleZh: "闔上筆電上蓋會自動讓開發工作站進入睡眠模式。",
+              quiz: {
+                sentence: "Please close the protective _____ of the UV lithography chamber tightly before starting the exposure timer.",
+                options: ["lid", "cap", "sole", "consent"],
+                answerIndex: 0,
+                explanation: "帶鉸鏈可掀開闔上的箱蓋、儀器上蓋（chamber lid）、鍋蓋或筆電上蓋皆使用 lid。"
+              }
+            },
+            {
+              id: "u2_w13", word: "cover", ipa: "/ˈkʌvər/", pos: "n. / v.",
+              meaning: "（大面積遮蔽表面的）保護罩、背蓋、外殼；涵蓋、支付費用",
+              root: "co- + operire", rootFamily: "cap / lid / cover (空間蓋具)",
+              rootExplain: "源自古法文 covrir（拉丁文 cooperire = 完全遮蔽）→ 大面積覆蓋整個表面或機身外殼的罩子（battery cover, dust cover）。",
+              exampleEn: "Remove the rear battery cover carefully to inspect the terminal contacts for oxidation.",
+              exampleZh: "小心拆下後方電池背蓋，檢查端子接點是否有氧化現象。",
+              quiz: {
+                sentence: "To protect the 3D printer from workshop dust overnight, drape a waterproof protective _____ over the frame.",
+                options: ["cover", "cap", "lid", "specimen"],
+                answerIndex: 0,
+                explanation: "大面積遮蓋整台機器、電池背板或人孔（manhole cover）的防護罩應使用 cover。"
+              }
+            },
+            {
+              id: "u2_w14", word: "maître d'hôtel", ipa: "/ˌmeɪtrə doʊˈtel/", pos: "n.",
+              meaning: "【法文外來語】高級餐廳領班、前場經理（美式口語簡稱 maître d'）",
+              root: "maître + d' + hôtel", rootFamily: "loanword (法文外來語)",
+              rootExplain: "法文直譯「宅邸主管（master of the house）」，英文保留長音符號 î 與 ô，專門統籌高級餐廳貴賓接待、座位安排與訂金。",
+              exampleEn: "The maître d'hôtel arranged a quiet corner table near the restroom for our retired founder.",
+              exampleZh: "餐廳領班為我們退休的創辦人安排了一張靠近洗手間的安靜角落桌位。",
+              quiz: {
+                sentence: "When we arrived for the corporate banquet, the _____ warmly greeted us and confirmed our $100 deposit.",
+                options: ["maître d'hôtel", "mentee", "specimen", "solder"],
+                answerIndex: 0,
+                explanation: "負責高檔餐廳迎賓、安排桌位與處理訂金的前場領班即為法文借詞 maître d'hôtel（簡稱 maître d'）。"
+              }
+            },
+            {
+              id: "u2_w15", word: "consolidate", ipa: "/kənˈsɑːlɪdeɪt/", pos: "v.",
+              meaning: "合併、整合（貨件/財務報表/系統）、鞏固（市場地位）",
+              root: "con- + solid + -ate", rootFamily: "solidus (堅固完整)",
+              rootExplain: "con-（一起）+ solid（堅固一體）+ -ate →「把分散的項目整併在一起變得堅固」→ 併櫃出貨、合併報表。",
+              exampleEn: "To save on air freight, logistics decided to consolidate three component orders into one shipment.",
+              exampleZh: "為節省空運費，物流部門決定將三筆零件訂單合併成單一貨件出貨。",
+              quiz: {
+                sentence: "After the acquisition, the finance team will _____ all regional ledgers into a single cloud ERP system.",
+                options: ["consolidate", "isolate", "prohibit", "solder"],
+                answerIndex: 0,
+                explanation: "consolidate 是商業與供應鏈高頻動詞，指將分散的系統、報表或貨件整併為一體。"
+              }
+            },
+            {
+              id: "u2_w16", word: "solder", ipa: "/ˈsɑːdər/", pos: "n. / v.",
+              meaning: "【電子硬體】焊錫、焊接（⚠️ 字母 l 不發音！）",
+              root: "solidare (使堅固連接)", rootFamily: "solidus (堅固完整)",
+              rootExplain: "源自拉丁文 solidare（使金屬變得堅固連成一體，與 solid 真正同源！）→ 用烙鐵熔融焊錫將電子元件牢固接合於 PCB。",
+              exampleEn: "Double-check the pin orientation before you solder the L9110S motor driver headers onto the board.",
+              exampleZh: "將 L9110S 馬達驅動模組排針焊接到電路板上之前，請再次確認腳位方向。",
+              quiz: {
+                sentence: "Use lead-free _____ and a temperature-controlled iron to attach the header pins securely to the PCB.",
+                options: ["solder", "solitude", "specimen", "sentiment"],
+                answerIndex: 0,
+                explanation: "solder（注意 l 不發音，讀 /ˈsɑːdər/）意為焊錫／焊接，字源與 solid（堅固）一脈相承。"
+              }
+            },
+            {
+              id: "u2_w17", word: "sole", ipa: "/soʊl/", pos: "adj.",
+              meaning: "唯一的、獨家的、全權的（商務合約超高頻字）",
+              root: "solus", rootFamily: "solus (單獨唯一)",
+              rootExplain: "直接源自拉丁文 solus（單獨的、唯一的）→ 合約常見 sole distributor（獨家代理商）、sole discretion（全權決定權）。",
+              exampleEn: "Our partner was appointed as the sole authorized distributor for the optical instruments in Taiwan.",
+              exampleZh: "我們的合作夥伴獲委任為這批光學儀器在台灣的唯一授權獨家代理商。",
+              quiz: {
+                sentence: "Under Section 8, the licensor retains the _____ discretion to approve any third-party branding changes.",
+                options: ["sole", "solid", "detailed", "intense"],
+                answerIndex: 0,
+                explanation: "sole discretion（全權裁量權）與 sole distributor（獨家代理）是英文商務合約經典固定搭配。"
+              }
+            },
+            {
+              id: "u2_w18", word: "sensitivity", ipa: "/ˌsensəˈtɪvəti/", pos: "n.",
+              meaning: "【感測器】靈敏度；敏感性、細膩度",
+              root: "sens + -itive + -ity", rootFamily: "sens / sent (感覺)",
+              rootExplain: "sens（感覺）+ -itive（容易察覺的）+ -ity（名詞字尾）→ 感測器對微弱物理訊號能精準反應的程度（靈敏度）。",
+              exampleEn: "Calibrating the accelerometer sensitivity enabled the STM32 to detect subtle tilt changes.",
+              exampleZh: "校準加速度計的靈敏度讓 STM32 能偵測到微小的傾斜角度變化。",
+              quiz: {
+                sentence: "Higher RF receiver _____ allows the IoT node to maintain stable MQTT telemetry across longer distances.",
+                options: ["sensitivity", "solitude", "restriction", "rundown"],
+                answerIndex: 0,
+                explanation: "在感測器與通訊規格書 (Datasheet) 中，sensitivity 專指「靈敏度」。"
+              }
+            },
+            {
+              id: "u2_w19", word: "sentiment", ipa: "/ˈsentɪmənt/", pos: "n.",
+              meaning: "（市場、投資人或消費者的）整體情緒、態度傾向",
+              root: "sent + -ment", rootFamily: "sens / sent (感覺)",
+              rootExplain: "sent（感覺、想法，拉丁文 sentire）+ -ment → 市場或群眾醞釀出的整體態度傾向（如 market sentiment 市場情緒）。",
+              exampleEn: "Investor sentiment rebounded sharply after the foundry announced stronger-than-expected margins.",
+              exampleZh: "在晶圓廠公布優於預期的毛利率後，投資人情緒大幅回溫。",
+              quiz: {
+                sentence: "The analytics team monitored social media to gauge consumer _____ following the Nikon Z30 launch.",
+                options: ["sentiment", "specimen", "solder", "cap"],
+                answerIndex: 0,
+                explanation: "consumer / market sentiment 指「消費者／市場情緒與輿論態度」，常見於商管與數據分析報告。"
+              }
+            },
+            {
+              id: "u2_w20", word: "down payment", ipa: "/ˈdaʊn ˌpeɪmənt/", pos: "n.",
+              meaning: "頭期款、首付款、簽約預付訂金（常用 full / non-refundable 修飾）",
+              root: "down + payment", rootFamily: "phrasal / compound (複合詞)",
+              rootExplain: "down 指「當場放在桌上的現金（money put down）」+ payment（款項）→ 分期付款或設備採購時須先支付的首筆較大款項。",
+              exampleEn: "The equipment vendor requires a 30% full down payment before initiating custom tooling.",
+              exampleZh: "設備供應商要求在啟動客製化開模前，須先支付 30% 的全額頭期款。",
+              quiz: {
+                sentence: "To lock in the factory lease terms, the buyer must wire a non-refundable _____ within five business days.",
+                options: ["down payment", "rundown", "solitude", "maître d'hôtel"],
+                answerIndex: 0,
+                explanation: "down payment 指分期交易、房產或大型設備採購簽約時支付的「頭期款／首付款」。"
+              }
+            }
+          ]
+        }
+      };
+
+      /* =========================================================================
+       * 3. 500-UNIT CURRICULUM METADATA (10,000 WORDS)
+       * ========================================================================= */
+      const TRACKS = {
+        core:  { id: "core",  name: "核心詞根與工程商務", short: "核心詞根", range: [1, 50],    badge: "bg-indigo-50 text-indigo-700 border-indigo-200", dot: "bg-indigo-600" },
+        toeic: { id: "toeic", name: "多益 TOEIC 職場高頻", short: "TOEIC 多益", range: [51, 175],  badge: "bg-emerald-50 text-emerald-700 border-emerald-200", dot: "bg-emerald-600" },
+        toefl: { id: "toefl", name: "托福 TOEFL 學術進階", short: "TOEFL 托福", range: [176, 350], badge: "bg-sky-50 text-sky-700 border-sky-200", dot: "bg-sky-600" },
+        ielts: { id: "ielts", name: "雅思 IELTS 寫作與閱讀", short: "IELTS 雅思", range: [351, 500], badge: "bg-violet-50 text-violet-700 border-violet-200", dot: "bg-violet-600" }
+      };
+
+      const CORE_TITLES = [
+        BUILTIN_UNITS[1].title,
+        BUILTIN_UNITS[2].title,
+        "詞根 fer (承受傳遞) 與 duc/duct (引導傳導) 工程詞群",
+        "詞根 fac/fic/fect (製作運作) 與 struct (系統架構) 詞群",
+        "詞根 mit/miss (發射傳送) 與 port (介面運送) 詞群",
+        "詞根 tract (拉引提取) 與 press (壓縮壓力) 詞群",
+        "詞根 cept/cap/cip (抓取容納) 與 tain/ten (維持保持)",
+        "詞根 pos/pon (配置放置) 與 ject (投射拒絕) 詞群",
+        "詞根 vert/vers (轉換轉向) 與 vol/volv (捲動演進)",
+        "詞根 scrib/script (規範書寫) 與 graph/gram (圖表訊號)",
+        "詞根 rupt (中斷斷裂) 與 fract/frag (碎裂折射)",
+        "詞根 spect/spic (檢視審查) 與 scop (光學觀測儀器)",
+        "詞根 cede/ceed/cess (前進讓步) 與 grad/gress (步進升級)",
+        "詞根 pend/pens (懸掛支付) 與 valu/vail (價值有效)",
+        "詞根 clud/clus (封閉排除) 與 fin (邊界限定)",
+        "詞根 sist/stat (站立穩定) 與 firm (確認堅固)",
+        "詞根 cur/curs (流動運作) 與 flu/flux (流體通量)",
+        "詞根 pel/puls (脈衝驅動) 與 mov/mot (機電運動)",
+        "詞根 gen/gener (產生世代) 與 cre/cresc (成長製造)",
+        "詞根 rect/reg (校正規則) 與 norm/ord (標準秩序)",
+        "詞根 sign (訊號標記) 與 not/nounc (宣告通知)",
+        "詞根 form (形態格式) 與 morph (變形結構)",
+        "詞根 medi/mid (媒介中間) 與 centr (核心集中)",
+        "詞根 equ/par (均等並列) 與 simil/simul (模擬驗證)",
+        "詞根 dict/loc (聲明表達) 與 log/loqu (邏輯論述)"
+      ];
+
+      const TOEIC_TOPICS = [
+        "採購報價與供應鏈談判", "合約條款與保密協議 (NDA)", "跨國物流、清關與倉儲",
+        "財務報表、預算與成本控管", "人力資源招募、面試與入職", "會議簡報、提案與決策共識",
+        "商務差旅、航空與飯店訂房", "企業營運、併購與組織重組", "品質管制、稽核與安規認證",
+        "行銷推廣、貿易展與業務開發", "售後保固、客戶服務與客訴", "企業資安、系統維運與升級"
+      ];
+
+      const TOEFL_TOPICS = [
+        "微電子、半導體與固態物理", "計算機架構、作業系統與 AI", "通訊系統、訊號處理與光學",
+        "材料科學、奈米製程與冶金", "地球科學、氣候與地質演變", "分子生物、基因與生態演化",
+        "航太推進、天文與天體物理", "環境工程與再生能源轉型", "認知心理學與神經科學",
+        "宏觀經濟學與產業技術史", "土木結構力學與都市規劃", "化學動力學與實驗方法論"
+      ];
+
+      const IELTS_TOPICS = [
+        "自動化科技與未來就業論述", "環境政策、碳中和與能源轉型", "高階因果與轉折邏輯替換",
+        "全球供應鏈與貿易平衡分析", "學術圖表趨勢與波動精準描述", "都市交通建設與居住政策",
+        "AI 倫理、隱私權與法規監管", "公共醫療資源與高齡化社會", "政府財政干預與創新激勵",
+        "批判性反駁與讓步高分詞彙", "學術名詞化與精準副詞修飾", "跨文化交流與媒體素養評論"
+      ];
+
+      function getUnitMeta(unitId) {
+        if (unitId <= 50) {
+          const title = CORE_TITLES[unitId - 1] || `核心詞根與工程商務進階單元 #${unitId}`;
+          return {
+            unitId, track: "core", trackName: TRACKS.core.name, title,
+            promptHint: `Core Latin/Greek etymology roots and practical engineering/business precision vocabulary (Unit ${unitId}/50)`
+          };
+        } else if (unitId <= 175) {
+          const idx = unitId - 51;
+          const topic = TOEIC_TOPICS[idx % TOEIC_TOPICS.length];
+          const tier = Math.floor(idx / TOEIC_TOPICS.length) + 1;
+          return {
+            unitId, track: "toeic", trackName: TRACKS.toeic.name,
+            title: `TOEIC ${topic}（實戰篇 #${tier}）`,
+            promptHint: `TOEIC 750-990 workplace & business vocabulary about ${topic}, batch #${tier}`
+          };
+        } else if (unitId <= 350) {
+          const idx = unitId - 176;
+          const topic = TOEFL_TOPICS[idx % TOEFL_TOPICS.length];
+          const tier = Math.floor(idx / TOEFL_TOPICS.length) + 1;
+          return {
+            unitId, track: "toefl", trackName: TRACKS.toefl.name,
+            title: `TOEFL ${topic}（學術篇 #${tier}）`,
+            promptHint: `TOEFL iBT academic STEM & university lecture vocabulary about ${topic}, batch #${tier}`
+          };
+        } else {
+          const idx = unitId - 351;
+          const topic = IELTS_TOPICS[idx % IELTS_TOPICS.length];
+          const tier = Math.floor(idx / IELTS_TOPICS.length) + 1;
+          return {
+            unitId, track: "ielts", trackName: TRACKS.ielts.name,
+            title: `IELTS ${topic}（高分替換 #${tier}）`,
+            promptHint: `IELTS Band 7.5-8.5 academic writing & reading lexical resource about ${topic}, batch #${tier}`
+          };
+        }
+      }
+
+      const ALL_UNIT_METAS = Array.from({ length: 500 }, (_, i) => getUnitMeta(i + 1));
+
+      /* =========================================================================
+       * 4. PERSISTENT STATE & RUNTIME UI STATE
+       * ========================================================================= */
+      function createDefaultPersistentState() {
+        return {
+          version: 2,
+          updatedAt: Date.now(),
+          generatedUnits: {}, // { [unitId]: UnitObj } for Units 3-500
+          srs: {},            // { [wordId]: { interval, easeFactor, repetitions, nextReview, updatedAt } }
+          mistakes: {},       // { [wordId]: { count, cleared, updatedAt } }
+          completedUnits: {}, // { [unitId]: { bestScore, attempts, updatedAt } }
+          stats: {
+            xp: 0,
+            streak: 1,
+            lastStudyDate: new Date().toISOString().slice(0, 10),
+            updatedAt: Date.now()
+          }
+        };
+      }
+
+      function loadPersistentState() {
+        try {
+          const raw = localStorage.getItem(LS_KEYS.STATE);
+          if (!raw) return createDefaultPersistentState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultPersistentState();
+          return {
+            ...def,
+            ...parsed,
+            generatedUnits: parsed.generatedUnits || {},
+            srs: parsed.srs || {},
+            mistakes: parsed.mistakes || {},
+            completedUnits: parsed.completedUnits || {},
+            stats: { ...def.stats, ...(parsed.stats || {}) }
+          };
+        } catch {
+          return createDefaultPersistentState();
+        }
+      }
+
+      let appData = loadPersistentState();
+
+      const ui = {
+        activeTab: "units", // 'units' | 'srs' | 'roots' | 'mistakes' | 'sync'
+        selectedUnitId: null,
+        unitSubMode: "study", // 'study' | 'quiz'
+        studyLayout: "flashcard", // 'flashcard' | 'list'
+        flashcardIndex: 0,
+
+        // Map filters
+        trackFilter: "all",
+        statusFilter: "all",
+        rangePage: 0,
+        mapSearch: "",
+
+        // Quiz state
+        quiz: {
+          active: false,
+          title: "",
+          source: null, // number | 'mistakes'
+          items: [],
+          index: 0,
+          selected: null,
+          correctCount: 0,
+          wrongIds: [],
+          clearedMistakeIds: [],
+          finished: false
+        },
+
+        // SRS session state
+        srsSession: {
+          queue: [],
+          index: 0,
+          revealed: false,
+          doneCount: 0,
+          practiceAll: false
+        },
+
+        // Roots explorer state
+        rootSearch: "",
+        activeRootFamily: "ALL",
+
+        // Sync UI state
+        syncState: "unconfigured", // 'synced' | 'syncing' | 'unconfigured' | 'error'
+        syncMessage: "",
+        showToken: false,
+        showGeminiKey: false,
+
+        // AI generator state
+        generatingUnitId: null,
+        generationError: null,
+
+        // Audio
+        speechRate: 1.0
+      };
+
+      let autoSyncTimer = null;
+
+      /* =========================================================================
+       * 5. LOCAL CREDENTIALS & PERSISTENCE HELPERS
+       * ========================================================================= */
+      function getCreds() {
+        return {
+          token: (localStorage.getItem(LS_KEYS.GH_TOKEN) || "").trim(),
+          gistId: (localStorage.getItem(LS_KEYS.GH_GIST_ID) || "").trim(),
+          geminiKey: (localStorage.getItem(LS_KEYS.GEMINI_KEY) || "").trim(),
+          autoSync: localStorage.getItem(LS_KEYS.AUTO_SYNC) !== "false",
+          lastSynced: localStorage.getItem(LS_KEYS.LAST_SYNCED) || ""
+        };
+      }
+
+      function saveLocalData(triggerAutoSync = true) {
+        updateStreak();
+        appData.updatedAt = Date.now();
+        try {
+          localStorage.setItem(LS_KEYS.STATE, JSON.stringify(appData));
+        } catch (e) {
+          showToast("本機儲存空間接近上限，建議立即同步至 GitHub Gist 或匯出 JSON 備份。", "warning");
+        }
+        if (triggerAutoSync) {
+          scheduleAutoSyncPush();
+        }
+      }
+
+      function updateStreak() {
+        const today = new Date().toISOString().slice(0, 10);
+        if (appData.stats.lastStudyDate === today) return;
+        const prev = new Date(appData.stats.lastStudyDate);
+        const curr = new Date(today);
+        const diff = Math.round((curr - prev) / DAY_MS);
+        if (diff === 1) {
+          appData.stats.streak = (appData.stats.streak || 0) + 1;
+        } else if (diff > 1) {
+          appData.stats.streak = 1;
+        }
+        appData.stats.lastStudyDate = today;
+        appData.stats.updatedAt = Date.now();
+      }
+
+      function getUnitData(unitId) {
+        return BUILTIN_UNITS[unitId] || appData.generatedUnits[unitId] || null;
+      }
+
+      function getAllAvailableWords() {
+        const list = [];
+        const unitIds = new Set([
+          ...Object.keys(BUILTIN_UNITS).map(Number),
+          ...Object.keys(appData.generatedUnits).map(Number)
+        ]);
+        const sortedIds = Array.from(unitIds).sort((a, b) => a - b);
+        for (const uid of sortedIds) {
+          const u = getUnitData(uid);
+          if (!u || !Array.isArray(u.words)) continue;
+          for (const w of u.words) {
+            list.push({ ...w, unitId: uid, track: u.track || getUnitMeta(uid).track });
+          }
+        }
+        return list;
+      }
+
+      function getWordById(wordId) {
+        const all = getAllAvailableWords();
+        return all.find((w) => w.id === wordId) || null;
+      }
+
+      function getActiveMistakeIds() {
+        return Object.keys(appData.mistakes).filter((id) => {
+          const m = appData.mistakes[id];
+          return m && !m.cleared && m.count > 0 && getWordById(id) !== null;
+        });
+      }
+
+      /* =========================================================================
+       * 6. SM-2 SPACED REPETITION ENGINE
+       * ========================================================================= */
+      function getWordSRS(wordId) {
+        return appData.srs[wordId] || {
+          interval: 0,
+          easeFactor: 2.5,
+          repetitions: 0,
+          nextReview: 0,
+          updatedAt: 0
+        };
+      }
+
+      function computeNextSM2(current, quality) {
+        let interval = current.interval || 0;
+        let easeFactor = current.easeFactor || 2.5;
+        let repetitions = current.repetitions || 0;
+
+        if (quality < 3) {
+          repetitions = 0;
+          interval = 1;
+        } else {
+          if (repetitions === 0) {
+            interval = quality === 5 ? 4 : 1;
+          } else if (repetitions === 1) {
+            interval = quality === 5 ? 8 : quality === 3 ? 3 : 6;
+          } else {
+            const mult = quality === 3 ? Math.max(1.2, easeFactor * 0.8) :
+                         quality === 5 ? easeFactor * 1.3 : easeFactor;
+            interval = Math.max(1, Math.round(interval * mult));
+          }
+          repetitions += 1;
+        }
+
+        easeFactor = easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+        if (easeFactor < 1.3) easeFactor = 1.3;
+        easeFactor = Math.round(easeFactor * 100) / 100;
+
+        const now = Date.now();
+        const nextReview = quality < 3 ? now + 10 * 60 * 1000 : now + interval * DAY_MS;
+
+        return { interval, easeFactor, repetitions, nextReview, updatedAt: now };
+      }
+
+      function previewSM2Label(current, quality) {
+        if (quality < 3) return "10 分鐘後";
+        const next = computeNextSM2(current, quality);
+        if (next.interval === 1) return "1 天";
+        if (next.interval < 30) return `${next.interval} 天`;
+        return `${(next.interval / 30).toFixed(1).replace(/\.0$/, "")} 個月`;
+      }
+
+      function getDueWords() {
+        const now = Date.now();
+        const all = getAllAvailableWords();
+        const overdue = all.filter((w) => {
+          const r = appData.srs[w.id];
+          return r && r.updatedAt > 0 && r.nextReview <= now;
+        });
+        const unseen = all.filter((w) => !appData.srs[w.id] || !appData.srs[w.id].updatedAt);
+        return [...overdue, ...unseen.slice(0, 10)];
+      }
+
+      function getMasteryBadge(wordId) {
+        const r = appData.srs[wordId];
+        if (!r || !r.updatedAt) return { status: "new", label: "未學習", cls: "bg-slate-100 text-slate-600 border-slate-200" };
+        if (r.repetitions >= 3 && r.interval >= 14) return { status: "mastered", label: `已精通 · ${r.interval}天`, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        if (r.nextReview <= Date.now()) return { status: "due", label: "待複習", cls: "bg-amber-50 text-amber-700 border-amber-200" };
+        return { status: "learning", label: `記憶中 · ${r.interval}天後`, cls: "bg-indigo-50 text-indigo-700 border-indigo-200" };
+      }
+
+      function getMetrics() {
+        const all = getAllAvailableWords();
+        const loadedUnits = 2 + Object.keys(appData.generatedUnits).length;
+        const now = Date.now();
+        let mastered = 0;
+        let strictDue = 0;
+        let unseen = 0;
+        for (const w of all) {
+          const r = appData.srs[w.id];
+          if (!r || !r.updatedAt) {
+            unseen++;
+          } else {
+            if (r.repetitions >= 3 && r.interval >= 14) mastered++;
+            if (r.nextReview <= now) strictDue++;
+          }
+        }
+        return {
+          loadedUnits,
+          unlockedWords: all.length,
+          mastered,
+          dueCount: strictDue + Math.min(10, unseen),
+          mistakeCount: getActiveMistakeIds().length,
+          streak: appData.stats.streak || 1,
+          xp: appData.stats.xp || 0
+        };
+      }
+
+      /* =========================================================================
+       * 7. GITHUB GIST CLOUD SYNC ENGINE
+       * ========================================================================= */
+      function buildCleanSyncPayload() {
+        // Strictly exclude any tokens or API keys!
+        return {
+          version: 2,
+          updatedAt: appData.updatedAt || Date.now(),
+          generatedUnits: appData.generatedUnits || {},
+          srs: appData.srs || {},
+          mistakes: appData.mistakes || {},
+          completedUnits: appData.completedUnits || {},
+          stats: appData.stats || { xp: 0, streak: 1, lastStudyDate: new Date().toISOString().slice(0, 10), updatedAt: Date.now() }
+        };
+      }
+
+      function mergeStatesSmart(localState, remoteState) {
+        if (!remoteState || typeof remoteState !== "object") return localState;
+        const merged = createDefaultPersistentState();
+
+        // 1. Merge generatedUnits (union, keep newer generatedAt if both exist)
+        const allUnitKeys = new Set([
+          ...Object.keys(localState.generatedUnits || {}),
+          ...Object.keys(remoteState.generatedUnits || {})
+        ]);
+        for (const k of allUnitKeys) {
+          const lU = localState.generatedUnits?.[k];
+          const rU = remoteState.generatedUnits?.[k];
+          if (lU && rU) {
+            merged.generatedUnits[k] = (rU.generatedAt || 0) > (lU.generatedAt || 0) ? rU : lU;
+          } else {
+            merged.generatedUnits[k] = lU || rU;
+          }
+        }
+
+        // 2. Merge SRS (prefer newer updatedAt)
+        const allSrsKeys = new Set([
+          ...Object.keys(localState.srs || {}),
+          ...Object.keys(remoteState.srs || {})
+        ]);
+        for (const k of allSrsKeys) {
+          const lS = localState.srs?.[k];
+          const rS = remoteState.srs?.[k];
+          if (lS && rS) {
+            merged.srs[k] = (rS.updatedAt || 0) > (lS.updatedAt || 0) ? rS : lS;
+          } else {
+            merged.srs[k] = lS || rS;
+          }
+        }
+
+        // 3. Merge Mistakes (prefer newer updatedAt)
+        const allMisKeys = new Set([
+          ...Object.keys(localState.mistakes || {}),
+          ...Object.keys(remoteState.mistakes || {})
+        ]);
+        for (const k of allMisKeys) {
+          const lM = localState.mistakes?.[k];
+          const rM = remoteState.mistakes?.[k];
+          if (lM && rM) {
+            merged.mistakes[k] = (rM.updatedAt || 0) > (lM.updatedAt || 0) ? rM : lM;
+          } else {
+            merged.mistakes[k] = lM || rM;
+          }
+        }
+
+        // 4. Merge completedUnits (prefer higher bestScore & newer timestamp)
+        const allCompKeys = new Set([
+          ...Object.keys(localState.completedUnits || {}),
+          ...Object.keys(remoteState.completedUnits || {})
+        ]);
+        for (const k of allCompKeys) {
+          const lC = localState.completedUnits?.[k];
+          const rC = remoteState.completedUnits?.[k];
+          if (lC && rC) {
+            merged.completedUnits[k] = {
+              bestScore: Math.max(lC.bestScore || 0, rC.bestScore || 0),
+              attempts: Math.max(lC.attempts || 0, rC.attempts || 0),
+              updatedAt: Math.max(lC.updatedAt || 0, rC.updatedAt || 0)
+            };
+          } else {
+            merged.completedUnits[k] = lC || rC;
+          }
+        }
+
+        // 5. Merge stats
+        const lSt = localState.stats || {};
+        const rSt = remoteState.stats || {};
+        merged.stats = {
+          xp: Math.max(lSt.xp || 0, rSt.xp || 0),
+          streak: Math.max(lSt.streak || 1, rSt.streak || 1),
+          lastStudyDate: (rSt.lastStudyDate || "") > (lSt.lastStudyDate || "") ? rSt.lastStudyDate : (lSt.lastStudyDate || new Date().toISOString().slice(0, 10)),
+          updatedAt: Math.max(lSt.updatedAt || 0, rSt.updatedAt || 0, Date.now())
+        };
+
+        merged.updatedAt = Date.now();
+        return merged;
+      }
+
+      function updateHeaderSyncUI() {
+        const creds = getCreds();
+        const btn = document.getElementById("headerSyncStatusBtn");
+        const label = document.getElementById("headerSyncLabel");
+        const timeEl = document.getElementById("headerSyncTime");
+        const iconEl = document.getElementById("headerQuickSyncIcon");
+        if (!btn || !label) return;
+
+        if (!creds.token || !creds.gistId) {
+          ui.syncState = "unconfigured";
+        }
+
+        let text = "⚠️ 未設定同步";
+        let cls = "bg-amber-50 border-amber-200 text-amber-800";
+        if (ui.syncState === "synced") {
+          text = "☁️ 已同步";
+          cls = "bg-emerald-50 border-emerald-200 text-emerald-700";
+        } else if (ui.syncState === "syncing") {
+          text = "🔄 同步中...";
+          cls = "bg-indigo-50 border-indigo-200 text-indigo-700";
+        } else if (ui.syncState === "error") {
+          text = "❌ 同步失敗";
+          cls = "bg-rose-50 border-rose-200 text-rose-700";
+        }
+
+        btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:brightness-95 ${cls}`;
+        label.textContent = text;
+        if (timeEl) {
+          timeEl.textContent = creds.lastSynced && ui.syncState === "synced" ? `· ${formatShortTime(creds.lastSynced)}` : "";
+        }
+        if (iconEl) {
+          iconEl.className = ui.syncState === "syncing" ? "inline-block animate-spin" : "inline-block";
+        }
+      }
+
+      function formatShortTime(isoOrTs) {
+        try {
+          const d = new Date(isoOrTs);
+          if (isNaN(d.getTime())) return "";
+          return d.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+        } catch {
+          return "";
+        }
+      }
+
+      async function githubFetch(url, method, token, bodyObj = null) {
+        const opts = {
+          method,
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28"
+          }
+        };
+        if (bodyObj) {
+          opts.headers["Content-Type"] = "application/json";
+          opts.body = JSON.stringify(bodyObj);
+        }
+        const res = await fetch(url, opts);
+        if (!res.ok) {
+          let errMsg = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson.message) errMsg = `${res.status}: ${errJson.message}`;
+          } catch {}
+          throw new Error(errMsg);
+        }
+        return await res.json();
+      }
+
+      async function fetchRemoteGistData(token, gistId) {
+        const gist = await githubFetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, "GET", token);
+        const fileObj = gist.files?.[GIST_FILENAME] || Object.values(gist.files || {})[0];
+        if (!fileObj) throw new Error(`Gist 內找不到檔案 ${GIST_FILENAME}`);
+        let rawContent = fileObj.content;
+        if (fileObj.truncated && fileObj.raw_url) {
+          const rawRes = await fetch(fileObj.raw_url);
+          rawContent = await rawRes.text();
+        }
+        return JSON.parse(rawContent);
+      }
+
+      async function createPrivateGistAndUpload() {
+        const creds = getCreds();
+        if (!creds.token) {
+          showToast("請先輸入 GitHub Personal Access Token（需勾選 gist 權限）。", "warning");
+          return;
+        }
+        ui.syncState = "syncing";
+        updateHeaderSyncUI();
+        try {
+          const payload = buildCleanSyncPayload();
+          const res = await githubFetch("https://api.github.com/gists", "POST", creds.token, {
+            description: "LexiForge 10,000 Learning Progress Sync",
+            public: false,
+            files: {
+              [GIST_FILENAME]: {
+                content: JSON.stringify(payload, null, 2)
+              }
+            }
+          });
+          localStorage.setItem(LS_KEYS.GH_GIST_ID, res.id);
+          localStorage.setItem(LS_KEYS.LAST_SYNCED, new Date().toISOString());
+          ui.syncState = "synced";
+          ui.syncMessage = `已成功建立私密 Gist（ID: ${res.id}）並完成首次上傳！`;
+          showToast("🚀 私密 Gist 建立成功！Gist ID 已自動儲存。", "success");
+          renderAll();
+        } catch (err) {
+          ui.syncState = "error";
+          ui.syncMessage = `建立失敗：${err.message}`;
+          showToast(`建立 Gist 失敗：${err.message}`, "error");
+          updateHeaderSyncUI();
+        }
+      }
+
+      async function smartSyncGist(silent = false) {
+        const creds = getCreds();
+        if (!creds.token || !creds.gistId) {
+          ui.syncState = "unconfigured";
+          updateHeaderSyncUI();
+          if (!silent) {
+            showToast("尚未設定 GitHub Token 與 Gist ID，正在前往同步設定頁...", "warning");
+            ui.activeTab = "sync";
+            renderAll();
+          }
+          return;
+        }
+
+        ui.syncState = "syncing";
+        updateHeaderSyncUI();
+        try {
+          const remoteData = await fetchRemoteGistData(creds.token, creds.gistId);
+          const merged = mergeStatesSmart(appData, remoteData);
+          appData = merged;
+          saveLocalData(false);
+
+          await githubFetch(`https://api.github.com/gists/${encodeURIComponent(creds.gistId)}`, "PATCH", creds.token, {
+            description: "LexiForge 10,000 Learning Progress Sync",
+            files: {
+              [GIST_FILENAME]: {
+                content: JSON.stringify(buildCleanSyncPayload(), null, 2)
+              }
+            }
+          });
+
+          localStorage.setItem(LS_KEYS.LAST_SYNCED, new Date().toISOString());
+          ui.syncState = "synced";
+          ui.syncMessage = "雙向智慧同步完成（已合併本機與雲端最新進度）。";
+          if (!silent) showToast("☁️ 智慧同步成功！本機與雲端進度已完美合併。", "success");
+          renderAll();
+        } catch (err) {
+          ui.syncState = "error";
+          ui.syncMessage = `同步失敗：${err.message}`;
+          if (!silent) showToast(`同步失敗：${err.message}`, "error");
+          updateHeaderSyncUI();
+        }
+      }
+
+      async function pushLocalToGist(silent = false) {
+        const creds = getCreds();
+        if (!creds.token || !creds.gistId) {
+          if (!silent) showToast("請先填寫 GitHub Token 與 Gist ID。", "warning");
+          return;
+        }
+        ui.syncState = "syncing";
+        updateHeaderSyncUI();
+        try {
+          await githubFetch(`https://api.github.com/gists/${encodeURIComponent(creds.gistId)}`, "PATCH", creds.token, {
+            description: "LexiForge 10,000 Learning Progress Sync",
+            files: {
+              [GIST_FILENAME]: {
+                content: JSON.stringify(buildCleanSyncPayload(), null, 2)
+              }
+            }
+          });
+          localStorage.setItem(LS_KEYS.LAST_SYNCED, new Date().toISOString());
+          ui.syncState = "synced";
+          ui.syncMessage = "已將本機進度上傳至雲端 Gist。";
+          if (!silent) showToast("⬆️ 已將本機進度上傳覆蓋至雲端！", "success");
+          updateHeaderSyncUI();
+          if (ui.activeTab === "sync") renderAll();
+        } catch (err) {
+          ui.syncState = "error";
+          ui.syncMessage = `上傳失敗：${err.message}`;
+          if (!silent) showToast(`上傳失敗：${err.message}`, "error");
+          updateHeaderSyncUI();
+        }
+      }
+
+      async function pullRemoteToLocal() {
+        const creds = getCreds();
+        if (!creds.token || !creds.gistId) {
+          showToast("請先填寫 GitHub Token 與 Gist ID。", "warning");
+          return;
+        }
+        ui.syncState = "syncing";
+        updateHeaderSyncUI();
+        try {
+          const remoteData = await fetchRemoteGistData(creds.token, creds.gistId);
+          const def = createDefaultPersistentState();
+          appData = {
+            ...def,
+            ...remoteData,
+            generatedUnits: remoteData.generatedUnits || {},
+            srs: remoteData.srs || {},
+            mistakes: remoteData.mistakes || {},
+            completedUnits: remoteData.completedUnits || {},
+            stats: { ...def.stats, ...(remoteData.stats || {}) }
+          };
+          saveLocalData(false);
+          localStorage.setItem(LS_KEYS.LAST_SYNCED, new Date().toISOString());
+          ui.syncState = "synced";
+          ui.syncMessage = "已從雲端拉取最新進度並覆蓋本機。";
+          showToast("⬇️ 已從雲端 Gist 拉取並覆蓋本機資料！", "success");
+          renderAll();
+        } catch (err) {
+          ui.syncState = "error";
+          ui.syncMessage = `拉取失敗：${err.message}`;
+          showToast(`拉取失敗：${err.message}`, "error");
+          updateHeaderSyncUI();
+        }
+      }
+
+      function scheduleAutoSyncPush() {
+        const creds = getCreds();
+        if (!creds.autoSync || !creds.token || !creds.gistId) return;
+        if (autoSyncTimer) clearTimeout(autoSyncTimer);
+        autoSyncTimer = setTimeout(() => {
+          smartSyncGist(true);
+        }, 2500);
+      }
+
+      /* =========================================================================
+       * 8. CROSS-DEVICE QUICK PAIRING CODE (BASE64)
+       * ========================================================================= */
+      function encodePairingCode() {
+        const creds = getCreds();
+        if (!creds.token && !creds.gistId && !creds.geminiKey) {
+          showToast("目前尚未填入任何憑證，無法產生配對碼。", "warning");
+          return null;
+        }
+        const payload = JSON.stringify({
+          token: creds.token,
+          gistId: creds.gistId,
+          geminiKey: creds.geminiKey
+        });
+        const bytes = new TextEncoder().encode(payload);
+        let bin = "";
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      }
+
+      function decodeAndApplyPairingCode(codeStr) {
+        try {
+          const cleaned = codeStr.trim();
+          if (!cleaned) throw new Error("配對碼不得為空");
+          const bin = atob(cleaned);
+          const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+          const jsonStr = new TextDecoder().decode(bytes);
+          const parsed = JSON.parse(jsonStr);
+          if (typeof parsed !== "object" || (!parsed.token && !parsed.gistId && !parsed.geminiKey)) {
+            throw new Error("配對碼內容格式無效");
+          }
+          if (parsed.token) localStorage.setItem(LS_KEYS.GH_TOKEN, String(parsed.token).trim());
+          if (parsed.gistId) localStorage.setItem(LS_KEYS.GH_GIST_ID, String(parsed.gistId).trim());
+          if (parsed.geminiKey) localStorage.setItem(LS_KEYS.GEMINI_KEY, String(parsed.geminiKey).trim());
+          showToast("✅ 配對碼匯入成功！正在自動執行雲端智慧同步...", "success");
+          renderAll();
+          if (parsed.token && parsed.gistId) {
+            smartSyncGist(false);
+          }
+        } catch (err) {
+          showToast(`配對碼解析失敗：${err.message}`, "error");
+        }
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      /* =========================================================================
+       * 9. GEMINI AI ON-DEMAND UNIT GENERATOR (UNITS 3–500)
+       * ========================================================================= */
+      async function generateUnitWithAI(unitId) {
+        const meta = getUnitMeta(unitId);
+        const creds = getCreds();
+
+        // Allow empty key fallback to gemini-3-flash-preview in Canvas preview,
+        // and use gemini-2.5-flash when user provides their Gemini API key on GitHub Pages.
+        const useUserKey = !!creds.geminiKey;
+        const modelName = useUserKey ? "gemini-2.5-flash" : "gemini-3-flash-preview";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(creds.geminiKey)}`;
+
+        ui.generatingUnitId = unitId;
+        ui.generationError = null;
+        renderAll();
+
+        const existingWords = getAllAvailableWords().slice(0, 150).map((w) => w.word).join(", ");
+        const sysPrompt = `You are an expert English etymologist and TOEIC/TOEFL/IELTS curriculum author for Traditional Chinese (繁體中文) university engineering/business learners.
+Generate EXACTLY 20 distinct, high-value English vocabulary words for the requested unit.
+Rules:
+1. Do NOT duplicate any of these existing words: [${existingWords}].
+2. Every field must be accurate: ipa, pos, meaning (繁體中文), root (e.g. "pro- + hibit"), rootFamily (concise grouping tag like "fer (攜帶)"), rootExplain (繁體中文 etymology breakdown), exampleEn, exampleZh.
+3. quiz: contextual 4-option fill-in-the-blank MCQ where sentence contains "_____" matching options[answerIndex] grammatically, plus Traditional Chinese explanation.`;
+
+        const userPrompt = `Generate Unit ${unitId} of 500:
+- Track: ${meta.trackName}
+- Title: ${meta.title}
+- Focus: ${meta.promptHint}
+Return strict JSON array of 20 objects.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  word: { type: "STRING" },
+                  ipa: { type: "STRING" },
+                  pos: { type: "STRING" },
+                  meaning: { type: "STRING" },
+                  root: { type: "STRING" },
+                  rootFamily: { type: "STRING" },
+                  rootExplain: { type: "STRING" },
+                  exampleEn: { type: "STRING" },
+                  exampleZh: { type: "STRING" },
+                  quiz: {
+                    type: "OBJECT",
+                    properties: {
+                      sentence: { type: "STRING" },
+                      options: { type: "ARRAY", items: { type: "STRING" } },
+                      answerIndex: { type: "INTEGER" },
+                      explanation: { type: "STRING" }
+                    },
+                    required: ["sentence", "options", "answerIndex", "explanation"]
+                  }
+                },
+                required: ["word", "ipa", "pos", "meaning", "root", "rootFamily", "rootExplain", "exampleEn", "exampleZh", "quiz"]
+              }
+            }
+          }
+        };
+
+        let lastErr = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            const res = await fetch(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              if (res.status === 400 || res.status === 401 || res.status === 403) {
+                throw new Error("API Key 無效或未設定，請至「☁️ 雲端同步 & 備份」分頁填入您的 Gemini API Key。");
+              }
+              throw new Error(`HTTP ${res.status}`);
+            }
+            const json = await res.json();
+            const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error("AI 回傳內容為空");
+            const parsed = JSON.parse(text);
+            if (!Array.isArray(parsed) || parsed.length < 5) throw new Error("單字陣列格式不完整");
+
+            const words = parsed.slice(0, 20).map((it, idx) => {
+              const opts = Array.isArray(it.quiz?.options) && it.quiz.options.length === 4
+                ? it.quiz.options : [it.word, "implement", "evaluate", "allocate"];
+              let ansIdx = Number(it.quiz?.answerIndex);
+              if (isNaN(ansIdx) || ansIdx < 0 || ansIdx > 3) ansIdx = 0;
+              return {
+                id: `u${unitId}_w${idx + 1}`,
+                word: String(it.word || "").trim(),
+                ipa: String(it.ipa || "").trim(),
+                pos: String(it.pos || "v./n.").trim(),
+                meaning: String(it.meaning || "").trim(),
+                root: String(it.root || "core").trim(),
+                rootFamily: String(it.rootFamily || it.root || "核心詞根").trim(),
+                rootExplain: String(it.rootExplain || "").trim(),
+                exampleEn: String(it.exampleEn || "").trim(),
+                exampleZh: String(it.exampleZh || "").trim(),
+                quiz: {
+                  sentence: String(it.quiz?.sentence || `Choose the word meaning "${it.meaning}": _____`),
+                  options: opts,
+                  answerIndex: ansIdx,
+                  explanation: String(it.quiz?.explanation || it.rootExplain || "").trim()
+                }
+              };
+            });
+
+            appData.generatedUnits[unitId] = {
+              unitId,
+              title: meta.title,
+              track: meta.track,
+              description: `AI 專為「${meta.title}」生成的 ${words.length} 個精選單字、詞根拆解與實戰測驗。`,
+              generatedAt: Date.now(),
+              words
+            };
+            ui.generatingUnitId = null;
+            ui.generationError = null;
+            ui.unitSubMode = "study";
+            ui.flashcardIndex = 0;
+
+            saveLocalData(true);
+            showToast(`✨ 單元 ${unitId}（${words.length} 字）生成完成並已排程雲端同步！`, "success");
+            renderAll();
+            return;
+          } catch (err) {
+            lastErr = err;
+            if (err.message.includes("API Key")) break;
+            if (attempt < 3) await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
+          }
+        }
+
+        ui.generatingUnitId = null;
+        ui.generationError = lastErr?.message || "AI 生成失敗，請稍候重試。";
+        showToast("單元生成未完成，請確認網路或 Gemini API Key。", "error");
+        renderAll();
+      }
+
+      /* =========================================================================
+       * 10. AUDIO, ESCAPE, TOAST, MODAL, EXPORT/IMPORT
+       * ========================================================================= */
+      function speak(text) {
+        if (!("speechSynthesis" in window)) {
+          showToast("此瀏覽器不支援語音朗讀功能。", "warning");
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "en-US";
+          u.rate = ui.speechRate;
+          const voices = window.speechSynthesis.getVoices();
+          const v = voices.find((x) => x.lang === "en-US" && /Google|Samantha|Natural/i.test(x.name)) ||
+                    voices.find((x) => x.lang.startsWith("en-US")) ||
+                    voices.find((x) => x.lang.startsWith("en"));
+          if (v) u.voice = v;
+          window.speechSynthesis.speak(u);
+        } catch {}
+      }
+
+      function esc(s) {
+        if (s === null || s === undefined) return "";
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function highlightWord(sentence, target) {
+        const safe = esc(sentence);
+        if (!target) return safe;
+        const stem = target.length > 5 && !target.includes(" ") ? target.slice(0, target.length - 1) : target;
+        const reStr = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        try {
+          return safe.replace(new RegExp(`(${reStr}[a-zA-Z-]*)`, "gi"), '<mark class="bg-indigo-100 text-indigo-900 px-1 rounded font-bold">$1</mark>');
+        } catch {
+          return safe;
+        }
+      }
+
+      function showToast(msg, type = "info") {
+        const box = document.getElementById("toastContainer");
+        const el = document.createElement("div");
+        const palette = {
+          success: "bg-emerald-600 text-white",
+          error: "bg-rose-600 text-white",
+          warning: "bg-amber-600 text-white",
+          info: "bg-slate-800 text-white"
+        };
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-fade ${palette[type] || palette.info}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      function openModal(html) {
+        document.getElementById("modalContent").innerHTML = html;
+        document.getElementById("modalOverlay").classList.remove("hidden");
+      }
+
+      function closeModal() {
+        document.getElementById("modalOverlay").classList.add("hidden");
+      }
+
+      function openConfirmModal(title, message, confirmLabel, confirmCls, onConfirm) {
+        openModal(`
+          <div class="p-6 space-y-4">
+            <h3 class="text-lg font-extrabold text-slate-900">${esc(title)}</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">${esc(message)}</p>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+              <button id="modalCancelBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">取消</button>
+              <button id="modalOkBtn" class="px-4 py-2 rounded-xl font-bold text-sm text-white ${confirmCls}">${esc(confirmLabel)}</button>
+            </div>
+          </div>
+        `);
+        document.getElementById("modalCancelBtn")?.addEventListener("click", closeModal);
+        document.getElementById("modalOkBtn")?.addEventListener("click", () => {
+          closeModal();
+          onConfirm();
+        });
+      }
+
+      document.getElementById("modalOverlay").addEventListener("click", (e) => {
+        if (e.target.id === "modalOverlay") closeModal();
+      });
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportJSONBackup() {
+        const dateStr = new Date().toISOString().slice(0, 10);
+        downloadFile(`LexiForge_10000_Backup_${dateStr}.json`, JSON.stringify(buildCleanSyncPayload(), null, 2), "application/json;charset=utf-8");
+        showToast("💾 已匯出本機 JSON 備份檔案！", "success");
+      }
+
+      function exportAnkiCSV(onlyMistakes = false) {
+        let words = getAllAvailableWords();
+        if (onlyMistakes) {
+          const mSet = new Set(getActiveMistakeIds());
+          words = words.filter((w) => mSet.has(w.id));
+        }
+        if (words.length === 0) {
+          showToast("目前範圍內沒有可匯出的單字。", "warning");
+          return;
+        }
+        const q = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+        const rows = [["Word", "IPA_POS", "Meaning", "Root_Etymology", "Example_Bilingual", "Unit_Tag"].map(q).join(",")];
+        for (const w of words) {
+          rows.push([
+            w.word,
+            `${w.ipa} (${w.pos})`,
+            w.meaning,
+            `[${w.root}] ${w.rootExplain}`,
+            `${w.exampleEn} — ${w.exampleZh}`,
+            `Unit_${w.unitId} ${w.rootFamily}`
+          ].map(q).join(","));
+        }
+        const dateStr = new Date().toISOString().slice(0, 10);
+        downloadFile(`LexiForge_Anki_${onlyMistakes ? "Mistakes" : "All"}_${dateStr}.csv`, "\uFEFF" + rows.join("\r\n"), "text/csv;charset=utf-8");
+        showToast(`🃏 已匯出 ${words.length} 張 Anki 卡片（UTF-8 BOM CSV）！`, "success");
+      }
+
+      function importJSONText(rawText) {
+        try {
+          const parsed = JSON.parse(rawText);
+          if (parsed.generatedUnits || parsed.srs || parsed.mistakes) {
+            appData = mergeStatesSmart(appData, parsed);
+            saveLocalData(true);
+            showToast("✅ JSON 備份已成功合併匯入！", "success");
+            renderAll();
+          } else if (parsed.unitId && Array.isArray(parsed.words)) {
+            appData.generatedUnits[Number(parsed.unitId)] = parsed;
+            saveLocalData(true);
+            showToast(`✅ 已成功匯入單元 ${parsed.unitId}！`, "success");
+            renderAll();
+          } else {
+            throw new Error("無法辨識的 JSON 格式");
+          }
+        } catch (err) {
+          showToast(`匯入失敗：${err.message}`, "error");
+        }
+      }
+
+      /* =========================================================================
+       * 11. QUIZ & SRS RUNTIME CONTROLLERS
+       * ========================================================================= */
+      function startQuiz(wordsList, title, source, shuffle = true) {
+        const pool = [...wordsList];
+        if (pool.length === 0) {
+          showToast("目前沒有可測驗的題目。", "warning");
+          return;
+        }
+        if (shuffle) {
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+          }
+        }
+        const items = pool.map((w) => {
+          const paired = w.quiz.options.map((opt, idx) => ({ opt, ok: idx === w.quiz.answerIndex }));
+          for (let i = paired.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [paired[i], paired[j]] = [paired[j], paired[i]];
+          }
+          return {
+            wordObj: w,
+            sentence: w.quiz.sentence,
+            options: paired.map((p) => p.opt),
+            answerIndex: paired.findIndex((p) => p.ok),
+            explanation: w.quiz.explanation
+          };
+        });
+
+        ui.quiz = {
+          active: true,
+          title,
+          source,
+          items,
+          index: 0,
+          selected: null,
+          correctCount: 0,
+          wrongIds: [],
+          clearedMistakeIds: [],
+          finished: false
+        };
+        if (typeof source === "number") {
+          ui.activeTab = "units";
+          ui.selectedUnitId = source;
+          ui.unitSubMode = "quiz";
+        }
+        renderAll();
+      }
+
+      function answerQuiz(optIdx) {
+        if (ui.quiz.selected !== null || ui.quiz.finished) return;
+        ui.quiz.selected = optIdx;
+        const item = ui.quiz.items[ui.quiz.index];
+        const wId = item.wordObj.id;
+        const isCorrect = optIdx === item.answerIndex;
+
+        if (isCorrect) {
+          ui.quiz.correctCount += 1;
+          appData.stats.xp = (appData.stats.xp || 0) + 10;
+          appData.srs[wId] = computeNextSM2(getWordSRS(wId), 4);
+        } else {
+          ui.quiz.wrongIds.push(wId);
+          const prevM = appData.mistakes[wId] || { count: 0 };
+          appData.mistakes[wId] = { count: (prevM.count || 0) + 1, cleared: false, updatedAt: Date.now() };
+          appData.srs[wId] = computeNextSM2(getWordSRS(wId), 1);
+        }
+
+        saveLocalData(true);
+        renderAll();
+      }
+
+      function nextQuiz() {
+        if (ui.quiz.index + 1 < ui.quiz.items.length) {
+          ui.quiz.index += 1;
+          ui.quiz.selected = null;
+        } else {
+          ui.quiz.finished = true;
+          appData.stats.xp = (appData.stats.xp || 0) + 25;
+          if (typeof ui.quiz.source === "number") {
+            const pct = Math.round((ui.quiz.correctCount / ui.quiz.items.length) * 100);
+            const prevC = appData.completedUnits[ui.quiz.source] || { bestScore: 0, attempts: 0 };
+            appData.completedUnits[ui.quiz.source] = {
+              bestScore: Math.max(prevC.bestScore, pct),
+              attempts: prevC.attempts + 1,
+              updatedAt: Date.now()
+            };
+          }
+          saveLocalData(true);
+        }
+        renderAll();
+      }
+
+      function clearMistakeWord(wordId, silent = false) {
+        appData.mistakes[wordId] = {
+          count: 0,
+          cleared: true,
+          updatedAt: Date.now()
+        };
+        saveLocalData(true);
+        if (!silent) showToast("✅ 已從錯題強化本移除！", "success");
+        renderAll();
+      }
+
+      function initSRSSession(practiceAll = false) {
+        ui.srsSession = {
+          queue: practiceAll ? getAllAvailableWords() : getDueWords(),
+          index: 0,
+          revealed: false,
+          doneCount: 0,
+          practiceAll
+        };
+        renderAll();
+      }
+
+      function rateSRS(quality) {
+        const w = ui.srsSession.queue[ui.srsSession.index];
+        if (!w) return;
+        appData.srs[w.id] = computeNextSM2(getWordSRS(w.id), quality);
+        appData.stats.xp = (appData.stats.xp || 0) + (quality >= 3 ? 8 : 3);
+        if (quality < 3) {
+          ui.srsSession.queue.push(w);
+          const prevM = appData.mistakes[w.id] || { count: 0 };
+          appData.mistakes[w.id] = { count: (prevM.count || 0) + 1, cleared: false, updatedAt: Date.now() };
+        }
+        ui.srsSession.doneCount += 1;
+        ui.srsSession.index += 1;
+        ui.srsSession.revealed = false;
+        saveLocalData(true);
+        renderAll();
+      }
+
+      /* =========================================================================
+       * 12. RENDER VIEWS
+       * ========================================================================= */
+      function renderAll() {
+        const metrics = getMetrics();
+        updateHeaderSyncUI();
+
+        document.querySelectorAll(".nav-tab").forEach((btn) => {
+          const active = btn.dataset.tab === ui.activeTab;
+          btn.className = `nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all ${
+            active ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`;
+        });
+        document.getElementById("navDueBadge").textContent = metrics.dueCount;
+        document.getElementById("navMistakeBadge").textContent = metrics.mistakeCount;
+
+        const main = document.getElementById("appMain");
+        if (ui.activeTab === "units") {
+          main.innerHTML = ui.selectedUnitId !== null ? renderUnitWorkspace(ui.selectedUnitId) : renderUnitsMap(metrics);
+        } else if (ui.activeTab === "srs") {
+          main.innerHTML = renderSRSTab(metrics);
+        } else if (ui.activeTab === "roots") {
+          main.innerHTML = renderRootsTab();
+        } else if (ui.activeTab === "mistakes") {
+          main.innerHTML = renderMistakesTab();
+        } else if (ui.activeTab === "sync") {
+          main.innerHTML = renderSyncTab(metrics);
+        }
+
+        bindEvents();
+      }
+
+      /* ---------------- TAB 1A: 500-UNIT CURRICULUM MAP ---------------- */
+      function renderUnitsMap(m) {
+        const pct = Math.max(1, Number(((m.unlockedWords / 10000) * 100).toFixed(2)));
+        const q = ui.mapSearch.trim().toLowerCase();
+
+        const filtered = ALL_UNIT_METAS.filter((meta) => {
+          if (ui.trackFilter !== "all" && meta.track !== ui.trackFilter) return false;
+          const loaded = !!getUnitData(meta.unitId);
+          if (ui.statusFilter === "loaded" && !loaded) return false;
+          if (ui.statusFilter === "unloaded" && loaded) return false;
+          if (q) {
+            const hitTitle = meta.title.toLowerCase().includes(q) || `unit ${meta.unitId}`.includes(q) || `單元 ${meta.unitId}`.includes(q);
+            const u = getUnitData(meta.unitId);
+            const hitWord = u?.words?.some((w) => w.word.toLowerCase().includes(q) || w.meaning.includes(q) || w.rootFamily.toLowerCase().includes(q));
+            return hitTitle || hitWord;
+          }
+          return true;
+        });
+
+        const usePaging = !q && ui.trackFilter === "all" && ui.statusFilter === "all";
+        const sUnit = ui.rangePage * 50 + 1;
+        const eUnit = sUnit + 49;
+        const displayList = usePaging ? filtered.filter((x) => x.unitId >= sUnit && x.unitId <= eUnit) : filtered.slice(0, 100);
+
+        const rangeBtns = Array.from({ length: 10 }, (_, idx) => {
+          const s = idx * 50 + 1;
+          const e = s + 49;
+          return `<button data-range="${idx}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${ui.rangePage === idx ? "bg-indigo-600 text-white shadow-xs" : "bg-white text-slate-600 border border-slate-200 hover:border-indigo-300"}">${s}–${e}</button>`;
+        }).join("");
+
+        return `
+          <div class="space-y-5 animate-fade">
+            <!-- KPI Row -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                  <span>已解鎖字庫</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700">${m.loadedUnits} / 500 單元</span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">${m.unlockedWords.toLocaleString()}</span>
+                  <span class="text-xs text-slate-400">/ 10,000 字</span>
+                </div>
+                <div class="mt-2.5 w-full bg-slate-100 rounded-full h-1.5"><div class="bg-indigo-600 h-1.5 rounded-full" style="width:${pct}%"></div></div>
+              </div>
+
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs">
+                <div class="text-xs font-bold text-slate-500">已精通單字</div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-2xl sm:text-3xl font-extrabold text-emerald-600">${m.mastered}</span>
+                  <span class="text-xs text-slate-400">長期記憶達標</span>
+                </div>
+                <p class="mt-2 text-[11px] text-slate-500">SM-2 記憶間隔 ≥ 14 天</p>
+              </div>
+
+              <div id="kpiSRSBtn" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs cursor-pointer card-hover">
+                <div class="text-xs font-bold text-slate-500">今日待複習 SRS</div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-2xl sm:text-3xl font-extrabold text-amber-600">${m.dueCount}</span>
+                  <span class="text-xs text-slate-400">張待複習</span>
+                </div>
+                <p class="mt-2 text-[11px] font-bold text-indigo-600">立即開始長久複習 →</p>
+              </div>
+
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs">
+                <div class="text-xs font-bold text-slate-500">學習連續紀錄</div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">${m.streak}</span>
+                  <span class="text-xs text-slate-400">天 · ${m.xp} XP</span>
+                </div>
+                <p class="mt-2 text-[11px] text-slate-500">支援平板 / 手機跨裝置同步</p>
+              </div>
+            </section>
+
+            <!-- Hero Quick Launch -->
+            <section class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 rounded-2xl p-5 sm:p-6 text-white shadow-md">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1.5 max-w-2xl">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold">☁️ 支援 GitHub Gist 雲端同步 · 500 單元藍圖</span>
+                  <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">從核心詞根出發，系統化征服 10,000 個商務與檢定單字</h1>
+                  <p class="text-sm text-indigo-100 leading-relaxed">
+                    <strong>單元 1 與單元 2（40 字）</strong>已完整收錄你的核心詞根與高頻商務字。單元 3–500 支援 <strong>AI 即時生成</strong>並透過 GitHub Gist 自動同步到平板與手機！
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                  <button data-open-unit="1" class="px-4 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50 shadow-sm">進入單元 1</button>
+                  <button data-open-unit="2" class="px-4 py-2.5 rounded-xl bg-indigo-500/40 border border-white/30 text-white font-bold text-sm hover:bg-indigo-500/60">進入單元 2</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Filters Bar -->
+            <section class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-3.5 shadow-xs">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-1.5">
+                  <button data-track="all" class="px-3 py-1.5 rounded-xl text-xs font-bold ${ui.trackFilter === "all" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}">全部 500 單元</button>
+                  <button data-track="core" class="px-3 py-1.5 rounded-xl text-xs font-bold ${ui.trackFilter === "core" ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"}">1–50 核心詞根</button>
+                  <button data-track="toeic" class="px-3 py-1.5 rounded-xl text-xs font-bold ${ui.trackFilter === "toeic" ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}">51–175 多益 TOEIC</button>
+                  <button data-track="toefl" class="px-3 py-1.5 rounded-xl text-xs font-bold ${ui.trackFilter === "toefl" ? "bg-sky-600 text-white" : "bg-sky-50 text-sky-700 hover:bg-sky-100"}">176–350 托福 TOEFL</button>
+                  <button data-track="ielts" class="px-3 py-1.5 rounded-xl text-xs font-bold ${ui.trackFilter === "ielts" ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700 hover:bg-violet-100"}">351–500 雅思 IELTS</button>
+                </div>
+                <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                  <input id="mapSearchInput" type="text" value="${esc(ui.mapSearch)}" placeholder="搜尋單元、編號或單字..." class="flex-1 sm:w-56 px-3.5 py-1.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                  <select id="mapStatusSelect" class="px-3 py-1.5 text-sm rounded-xl border border-slate-200 bg-white font-semibold text-slate-700">
+                    <option value="all" ${ui.statusFilter === "all" ? "selected" : ""}>全部狀態</option>
+                    <option value="loaded" ${ui.statusFilter === "loaded" ? "selected" : ""}>已載入 / 已生成</option>
+                    <option value="unloaded" ${ui.statusFilter === "unloaded" ? "selected" : ""}>待 AI 生成</option>
+                  </select>
+                </div>
+              </div>
+
+              ${usePaging ? `
+                <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-slate-400 mr-1">區間切換：</span>
+                  ${rangeBtns}
+                </div>
+              ` : `
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span>共找到 <strong>${filtered.length}</strong> 個單元${filtered.length > 100 ? "（顯示前 100 筆）" : ""}</span>
+                  <button id="resetMapBtn" class="text-indigo-600 font-bold hover:underline">重設篩選</button>
+                </div>
+              `}
+            </section>
+
+            <!-- Unit Grid -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+              ${displayList.length === 0 ? `
+                <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">找不到符合條件的單元。</div>
+              ` : displayList.map((meta) => {
+                const u = getUnitData(meta.unitId);
+                const tr = TRACKS[meta.track];
+                const comp = appData.completedUnits[meta.unitId];
+                let learned = 0;
+                if (u) {
+                  learned = u.words.filter((w) => appData.srs[w.id]?.updatedAt > 0).length;
+                }
+                const pctU = u ? Math.round((learned / u.words.length) * 100) : 0;
+                return `
+                  <button data-open-unit="${meta.unitId}" class="text-left bg-white rounded-2xl p-4 border ${u ? "border-indigo-200 ring-1 ring-indigo-50" : "border-slate-200/80"} card-hover flex flex-col justify-between gap-3 group">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                          <span class="w-2 h-2 rounded-full ${tr.dot}"></span>
+                          Unit ${String(meta.unitId).padStart(3, "0")}
+                        </span>
+                        ${u ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">已就緒 · ${u.words.length}字</span>`
+                            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600">✨ AI 可生成</span>`}
+                      </div>
+                      <h3 class="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-indigo-700">${esc(u?.title || meta.title)}</h3>
+                      <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${tr.badge}">${tr.short}</span>
+                        ${comp ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">最高 ${comp.bestScore}%</span>` : ""}
+                      </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100">
+                      ${u ? `
+                        <div class="flex justify-between text-[11px] text-slate-500 mb-1"><span>已排入 SRS ${learned}/${u.words.length}</span><span class="font-bold text-indigo-600">${pctU}%</span></div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5"><div class="bg-indigo-600 h-1.5 rounded-full" style="width:${pctU}%"></div></div>
+                      ` : `<div class="flex justify-between text-[11px] text-slate-400"><span>20 字詞根與測驗</span><span class="font-bold text-indigo-500">點擊解鎖 →</span></div>`}
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </section>
+          </div>
+        `;
+      }
+
+      /* ---------------- TAB 1B: UNIT WORKSPACE (STUDY / QUIZ / AI GEN) ---------------- */
+      function renderUnitWorkspace(unitId) {
+        const meta = getUnitMeta(unitId);
+        const tr = TRACKS[meta.track];
+        const unit = getUnitData(unitId);
+
+        const topBar = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-2.5">
+              <button id="backMapBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 text-sm font-bold shadow-xs">← 返回地圖</button>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${tr.badge}">Unit ${unitId} · ${tr.short}</span>
+            </div>
+            ${unit ? `
+              <div class="inline-flex p-1 rounded-xl bg-slate-200/75 self-start sm:self-auto">
+                <button data-submode="study" class="px-4 py-1.5 rounded-lg text-sm font-bold ${ui.unitSubMode === "study" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">📖 單元學習 (${unit.words.length})</button>
+                <button data-submode="quiz" class="px-4 py-1.5 rounded-lg text-sm font-bold ${ui.unitSubMode === "quiz" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">🎯 實戰測驗</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+
+        if (!unit) {
+          const isGen = ui.generatingUnitId === unitId;
+          const hasKey = !!getCreds().geminiKey;
+          return `
+            <div class="max-w-2xl mx-auto animate-fade">
+              ${topBar}
+              <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center space-y-5 shadow-sm">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-3xl shadow-md">✨</div>
+                <div class="space-y-2">
+                  <p class="text-xs font-bold text-indigo-600 uppercase tracking-wider">${esc(meta.trackName)}</p>
+                  <h2 class="text-2xl font-extrabold text-slate-900">單元 ${unitId}：${esc(meta.title)}</h2>
+                  <p class="text-sm text-slate-600 leading-relaxed max-w-lg mx-auto">
+                    屬於 10,000 字藍圖的第 <strong>${(unitId - 1) * 20 + 1}–${unitId * 20}</strong> 字。點擊下方按鈕由 Gemini AI 即時生成 20 個完整單字、詞根拆解、雙語例句與實戰測驗，並自動保存與同步至 GitHub Gist。
+                  </p>
+                </div>
+
+                ${!hasKey ? `
+                  <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs text-left leading-relaxed">
+                    <strong>💡 GitHub Pages 使用提示：</strong>若您目前在自己的 GitHub Pages 網址上使用，請先至 <strong>「☁️ 雲端同步 &amp; 備份」</strong> 填入免費的 <strong>Gemini API Key</strong>，即可無限隨選生成單元 3–500。
+                  </div>
+                ` : ""}
+
+                ${ui.generationError ? `<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">${esc(ui.generationError)}</div>` : ""}
+
+                ${isGen ? `
+                  <div class="py-6 space-y-3">
+                    <div class="w-10 h-10 mx-auto border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                    <p class="text-sm font-bold text-indigo-700">✨ 正在生成單元 ${unitId} 的 20 個單字、詞根與測驗...</p>
+                    <p class="text-xs text-slate-400">約需 8–15 秒，完成後自動儲存並開啟學習介面</p>
+                  </div>
+                ` : `
+                  <button id="aiGenBtn" data-gen-unit="${unitId}" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-md transition-all">
+                    ✨ AI 即時生成本單元 20 個單字與測驗
+                  </button>
+                `}
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <button data-open-unit="${Math.max(1, unitId - 1)}" class="hover:text-indigo-600 font-bold ${unitId === 1 ? "invisible" : ""}">← 單元 ${unitId - 1}</button>
+                  <button id="gotoSyncForKeyBtn" class="text-indigo-600 font-bold hover:underline">設定 Gemini API Key</button>
+                  <button data-open-unit="${Math.min(500, unitId + 1)}" class="hover:text-indigo-600 font-bold ${unitId === 500 ? "invisible" : ""}">單元 ${unitId + 1} →</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="space-y-5 animate-fade">
+            ${topBar}
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+              <div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">單元 ${unitId}：${esc(unit.title)}</h2>
+                <p class="text-sm text-slate-500 mt-0.5">${esc(unit.description || meta.trackName)}</p>
+              </div>
+              ${ui.unitSubMode === "study" ? `
+                <div class="flex items-center gap-2 shrink-0">
+                  <button data-layout="flashcard" class="px-3 py-2 rounded-xl text-xs font-bold border ${ui.studyLayout === "flashcard" ? "bg-indigo-50 border-indigo-300 text-indigo-700" : "bg-white border-slate-200 text-slate-600"}">🃏 單字閃卡</button>
+                  <button data-layout="list" class="px-3 py-2 rounded-xl text-xs font-bold border ${ui.studyLayout === "list" ? "bg-indigo-50 border-indigo-300 text-indigo-700" : "bg-white border-slate-200 text-slate-600"}">📋 20 字總覽</button>
+                </div>
+              ` : ""}
+            </div>
+
+            ${ui.unitSubMode === "study"
+              ? (ui.studyLayout === "flashcard" ? renderFlashcard(unit) : renderWordList(unit))
+              : renderUnitQuiz(unit)}
+          </div>
+        `;
+      }
+
+      function renderFlashcard(unit) {
+        const idx = Math.min(Math.max(0, ui.flashcardIndex), unit.words.length - 1);
+        const w = unit.words[idx];
+        const mb = getMasteryBadge(w.id);
+
+        return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap gap-1.5 bg-slate-100/90 p-3 rounded-2xl border border-slate-200/70">
+              ${unit.words.map((it, i) => `
+                <button data-fc-idx="${i}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                  i === idx ? "bg-indigo-600 text-white shadow-xs" : "bg-white text-slate-600 border border-slate-200 hover:border-indigo-300"
+                }">${i + 1}. ${esc(it.word)}</button>
+              `).join("")}
+            </div>
+
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-6 sm:p-8 border-b border-slate-100 bg-gradient-to-br from-white via-white to-indigo-50/40">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${idx + 1} / ${unit.words.length}</span>
+                    <span class="px-2.5 py-1 rounded-lg border text-xs font-bold ${mb.cls}">${mb.label}</span>
+                  </div>
+                  <button data-add-srs="${w.id}" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                    ✓ 加入 SRS 記憶排程
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  <h3 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">${esc(w.word)}</h3>
+                  <button data-speak="${esc(w.word)}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">🔊 發音</button>
+                  <span class="text-base font-mono text-slate-500">${esc(w.ipa)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-sm font-bold italic">${esc(w.pos)}</span>
+                </div>
+                <p class="mt-4 text-xl sm:text-2xl font-extrabold text-indigo-900">${esc(w.meaning)}</p>
+              </div>
+
+              <div class="p-6 sm:p-8 space-y-4">
+                <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 sm:p-5 space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-950 text-xs font-extrabold">詞根拆解：${esc(w.root)}</span>
+                    <span class="text-xs font-bold text-amber-800">家族：${esc(w.rootFamily)}</span>
+                  </div>
+                  <p class="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">${esc(w.rootExplain)}</p>
+                </div>
+
+                <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">雙語實戰例句</span>
+                    <button data-speak="${esc(w.exampleEn)}" class="text-xs font-bold text-indigo-600 hover:underline">🔊 朗讀整句</button>
+                  </div>
+                  <p class="text-base sm:text-lg text-slate-900 font-medium leading-relaxed">${highlightWord(w.exampleEn, w.word)}</p>
+                  <p class="text-sm text-slate-600">${esc(w.exampleZh)}</p>
+                </div>
+              </div>
+
+              <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button id="fcPrevBtn" ${idx === 0 ? "disabled" : ""} class="px-4 py-2.5 rounded-xl font-bold text-sm border ${idx === 0 ? "bg-slate-100 text-slate-400 border-slate-200" : "bg-white text-slate-700 border-slate-300 hover:border-indigo-400"}">← 上一字</button>
+                <button id="fcGoQuizBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-xs">🎯 開始本單元測驗</button>
+                <button id="fcNextBtn" ${idx === unit.words.length - 1 ? "disabled" : ""} class="px-4 py-2.5 rounded-xl font-bold text-sm border ${idx === unit.words.length - 1 ? "bg-slate-100 text-slate-400 border-slate-200" : "bg-white text-slate-700 border-slate-300 hover:border-indigo-400"}">下一字 →</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderWordList(unit) {
+        return `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${unit.words.map((w, i) => {
+              const mb = getMasteryBadge(w.id);
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-extrabold text-slate-400">#${i + 1}</span>
+                        <h4 class="text-xl font-extrabold text-slate-900">${esc(w.word)}</h4>
+                        <span class="text-xs font-mono text-slate-500">${esc(w.ipa)}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-bold italic">${esc(w.pos)}</span>
+                      </div>
+                      <p class="mt-1 text-base font-bold text-indigo-800">${esc(w.meaning)}</p>
+                    </div>
+                    <button data-speak="${esc(w.word)}" class="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0">🔊</button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${esc(w.root)}</span>
+                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${mb.cls}">${mb.label}</span>
+                    <button data-add-srs="${w.id}" class="ml-auto text-[11px] font-bold text-emerald-700 hover:underline">+ 加入 SRS</button>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-700 bg-amber-50/50 rounded-xl p-3 border border-amber-100 leading-relaxed">${esc(w.rootExplain)}</p>
+                  <div class="text-xs sm:text-sm space-y-1">
+                    <p class="text-slate-800 font-medium">${highlightWord(w.exampleEn, w.word)}</p>
+                    <p class="text-slate-500">${esc(w.exampleZh)}</p>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      function renderUnitQuiz(unit) {
+        if (ui.quiz.active && ui.quiz.source === unit.unitId) {
+          return renderQuizRunner();
+        }
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 max-w-2xl mx-auto text-center space-y-5 shadow-sm">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-3xl">🎯</div>
+            <h3 class="text-2xl font-extrabold text-slate-900">單元 ${unit.unitId} 實戰語境測驗</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              共 <strong>${unit.words.length} 題</strong> 4 選 1 情境填空題。作答紀錄會自動更新 SM-2 間隔複習排程，答錯題目自動收入錯題強化本。
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+              <button data-launch-quiz="${unit.unitId}" data-shuffle="true" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">🔀 隨機出題 (${unit.words.length} 題)</button>
+              <button data-launch-quiz="${unit.unitId}" data-shuffle="false" class="px-5 py-3 rounded-2xl bg-white border border-slate-300 hover:border-indigo-400 text-slate-700 font-bold text-sm">📋 依順序出題</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderQuizRunner() {
+        const qz = ui.quiz;
+        if (qz.finished) {
+          const total = qz.items.length;
+          const pct = Math.round((qz.correctCount / total) * 100);
+          const missed = qz.wrongIds.map((id) => getWordById(id)).filter(Boolean);
+          return `
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 max-w-2xl mx-auto space-y-6 shadow-sm animate-fade">
+              <div class="text-center space-y-2">
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${pct >= 80 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${esc(qz.title)}</span>
+                <h3 class="text-4xl font-extrabold text-slate-900">${pct}% 正確率</h3>
+                <p class="text-sm text-slate-600">答對 <strong>${qz.correctCount}</strong> / ${total} 題 · +${qz.correctCount * 10 + 25} XP</p>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-3"><div class="${pct >= 80 ? "bg-emerald-500" : "bg-amber-500"} h-3 rounded-full" style="width:${pct}%"></div></div>
+              ${missed.length > 0 ? `
+                <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-4 space-y-2">
+                  <h4 class="text-sm font-bold text-rose-800">本輪答錯（已自動加入錯題強化本）：</h4>
+                  ${missed.map((mw) => `
+                    <div class="flex items-center justify-between text-sm py-1.5 border-t border-rose-200/60 first:border-t-0">
+                      <div><strong class="text-slate-900">${esc(mw.word)}</strong> <span class="text-slate-600 ml-1">${esc(mw.meaning)}</span></div>
+                      <button data-speak="${esc(mw.word)}" class="text-xs font-bold text-indigo-600">🔊</button>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : `<div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-center text-sm">🏆 滿分通關！全部答對！</div>`}
+              <div class="flex flex-wrap justify-center gap-2.5">
+                ${missed.length > 0 ? `<button id="quizRetryWrongBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">🔥 立即重測錯題 (${missed.length})</button>` : ""}
+                <button id="quizExitBtn" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white font-bold text-sm">返回</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const it = qz.items[qz.index];
+        const w = it.wordObj;
+        const answered = qz.selected !== null;
+        const ok = qz.selected === it.answerIndex;
+        const pct = Math.round(((qz.index + (answered ? 1 : 0)) / qz.items.length) * 100);
+        const formatted = esc(it.sentence).replace(
+          /_{3,}/g,
+          answered
+            ? `<span class="px-2 py-0.5 mx-1 rounded-lg font-extrabold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-indigo-100 text-indigo-800"} underline">${esc(it.options[it.answerIndex])}</span>`
+            : `<span class="inline-block w-24 border-b-2 border-indigo-500 mx-1"></span>`
+        );
+
+        const canClearMistake = answered && ok && qz.source === "mistakes" && appData.mistakes[w.id] && !appData.mistakes[w.id].cleared;
+
+        return `
+          <div class="max-w-2xl mx-auto space-y-4 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 flex items-center justify-between gap-4">
+              <span class="text-xs font-bold text-slate-600">第 ${qz.index + 1} / ${qz.items.length} 題</span>
+              <div class="flex-1 bg-slate-100 rounded-full h-2"><div class="bg-indigo-600 h-2 rounded-full transition-all" style="width:${pct}%"></div></div>
+              <span class="text-xs font-bold text-emerald-600">答對 ${qz.correctCount}</span>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+              <p class="text-lg sm:text-xl font-semibold text-slate-900 leading-relaxed">${formatted}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${it.options.map((opt, idx) => {
+                  let cls = "bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-slate-800";
+                  if (answered) {
+                    if (idx === it.answerIndex) cls = "bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-200";
+                    else if (idx === qz.selected) cls = "bg-rose-50 border-rose-500 text-rose-900 ring-2 ring-rose-200";
+                    else cls = "bg-slate-50 border-slate-200 text-slate-400 opacity-70";
+                  }
+                  return `
+                    <button data-qopt="${idx}" ${answered ? "disabled" : ""} class="p-4 rounded-2xl border-2 text-left font-bold text-base flex items-center gap-3 transition-all ${cls}">
+                      <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">${["A","B","C","D"][idx]}</span>
+                      <span>${esc(opt)}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+
+              ${answered ? `
+                <div class="rounded-2xl p-4 sm:p-5 border space-y-2 animate-fade ${ok ? "bg-emerald-50/70 border-emerald-200" : "bg-rose-50/70 border-rose-200"}">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm ${ok ? "text-emerald-800" : "text-rose-800"}">
+                      ${ok ? "✅ 答對了！" : "❌ 答錯了（已記錄至錯題本）"} · ${esc(w.word)} ${esc(w.ipa)}
+                    </span>
+                    <button data-speak="${esc(w.word)}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-indigo-600">🔊 發音</button>
+                  </div>
+                  <p class="text-sm font-bold text-slate-800">${esc(w.meaning)}</p>
+                  <p class="text-sm text-slate-700 leading-relaxed">${esc(it.explanation)}</p>
+                  <p class="text-xs text-amber-900 bg-amber-100/70 rounded-xl px-3 py-2 font-medium">詞根（${esc(w.root)}）：${esc(w.rootExplain)}</p>
+                  ${canClearMistake ? `
+                    <div class="pt-1">
+                      <button data-clear-mistake-inline="${w.id}" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                        ✨ 已完全掌握，從錯題強化本移除此字
+                      </button>
+                    </div>
+                  ` : ""}
+                </div>
+                <div class="flex justify-end">
+                  <button id="quizNextBtn" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
+                    ${qz.index + 1 < qz.items.length ? "下一題 →" : "查看成績報告 →"}
+                  </button>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      /* ---------------- TAB 2: SM-2 SRS SPACED REPETITION ---------------- */
+      function renderSRSTab(m) {
+        if (ui.srsSession.queue.length === 0 && ui.srsSession.doneCount === 0) {
+          ui.srsSession.queue = getDueWords();
+        }
+        const sess = ui.srsSession;
+        const w = sess.queue[sess.index];
+
+        return `
+          <div class="max-w-3xl mx-auto space-y-5 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-900">SM-2 間隔重複長久複習</h2>
+                <p class="text-sm text-slate-500 mt-0.5">根據記憶曲線動態調整下次複習日期，平板與手機同步排程。</p>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button id="srsDueBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold border ${!sess.practiceAll ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"}">今日待複習 (${m.dueCount})</button>
+                <button id="srsAllBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold border ${sess.practiceAll ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"}">自由複習全部 (${m.unlockedWords})</button>
+              </div>
+            </div>
+
+            ${!w ? `
+              <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4 shadow-sm">
+                <div class="text-4xl">🎉</div>
+                <h3 class="text-2xl font-extrabold text-slate-900">今日排程複習已全部完成！</h3>
+                <p class="text-sm text-slate-600">本次已完成 <strong>${sess.doneCount}</strong> 張卡片。下次複習時間已自動計算並排程同步。</p>
+                <button id="srsAllBtn2" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">提前加練已解鎖單字</button>
+              </div>
+            ` : (() => {
+              const rec = getWordSRS(w.id);
+              return `
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex justify-between text-xs font-bold text-slate-500">
+                    <span>剩餘 ${sess.queue.length - sess.index} 張 · 已完成 ${sess.doneCount} 張</span>
+                    <span>Unit ${w.unitId} · EF ${rec.easeFactor.toFixed(2)}</span>
+                  </div>
+                  <div class="p-7 sm:p-10 text-center space-y-4">
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">詞根提示：${esc(w.root)}</span>
+                    <div class="flex items-center justify-center gap-3">
+                      <h3 class="text-4xl sm:text-5xl font-extrabold text-slate-900">${esc(w.word)}</h3>
+                      <button data-speak="${esc(w.word)}" class="p-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700">🔊</button>
+                    </div>
+                    <p class="text-base font-mono text-slate-500">${esc(w.ipa)} <span class="italic font-sans font-bold ml-1">${esc(w.pos)}</span></p>
+
+                    ${!sess.revealed ? `
+                      <div class="pt-5">
+                        <button id="srsRevealBtn" class="px-8 py-3.5 rounded-2xl bg-slate-900 hover:bg-indigo-700 text-white font-bold text-sm shadow-md">👁️ 顯示解釋、詞根與例句</button>
+                      </div>
+                    ` : `
+                      <div class="mt-6 pt-6 border-t border-slate-100 text-left space-y-4 animate-fade">
+                        <p class="text-2xl font-extrabold text-indigo-900 text-center">${esc(w.meaning)}</p>
+                        <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 text-sm text-slate-800">
+                          <strong>詞根拆解（${esc(w.root)}）：</strong>${esc(w.rootExplain)}
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+                          <div class="flex justify-between text-xs font-bold text-slate-500"><span>實戰例句</span><button data-speak="${esc(w.exampleEn)}" class="text-indigo-600">🔊 朗讀</button></div>
+                          <p class="text-sm sm:text-base font-medium text-slate-900">${highlightWord(w.exampleEn, w.word)}</p>
+                          <p class="text-xs sm:text-sm text-slate-600">${esc(w.exampleZh)}</p>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                          <button data-srs-rate="1" class="p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-center">
+                            <div class="font-extrabold text-sm">重來 Again</div><div class="text-[11px] font-semibold">${previewSM2Label(rec, 1)}</div>
+                          </button>
+                          <button data-srs-rate="3" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-center">
+                            <div class="font-extrabold text-sm">困難 Hard</div><div class="text-[11px] font-semibold">${previewSM2Label(rec, 3)}</div>
+                          </button>
+                          <button data-srs-rate="4" class="p-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 text-center">
+                            <div class="font-extrabold text-sm">良好 Good</div><div class="text-[11px] font-semibold">${previewSM2Label(rec, 4)}</div>
+                          </button>
+                          <button data-srs-rate="5" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-center">
+                            <div class="font-extrabold text-sm">簡單 Easy</div><div class="text-[11px] font-semibold">${previewSM2Label(rec, 5)}</div>
+                          </button>
+                        </div>
+                      </div>
+                    `}
+                  </div>
+                </div>
+              `;
+            })()}
+          </div>
+        `;
+      }
+
+      /* ---------------- TAB 3: ROOT FAMILIES EXPLORER ---------------- */
+      function renderRootsTab() {
+        const all = getAllAvailableWords();
+        const families = {};
+        for (const w of all) {
+          const f = w.rootFamily || "其他";
+          families[f] = (families[f] || 0) + 1;
+        }
+        const sortedFams = Object.entries(families).sort((a, b) => b[1] - a[1]);
+        const q = ui.rootSearch.trim().toLowerCase();
+
+        const list = all.filter((w) => {
+          if (ui.activeRootFamily !== "ALL" && w.rootFamily !== ui.activeRootFamily) return false;
+          if (q) {
+            return w.word.toLowerCase().includes(q) || w.meaning.includes(q) || w.root.toLowerCase().includes(q) || w.rootExplain.toLowerCase().includes(q);
+          }
+          return true;
+        });
+
+        return `
+          <div class="space-y-5 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-xs">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-xl font-extrabold text-slate-900">詞根家族檢索</h2>
+                  <p class="text-sm text-slate-500">目前已收錄 <strong>${all.length}</strong> 字、<strong>${sortedFams.length}</strong> 組詞根家族。</p>
+                </div>
+                <input id="rootSearchInput" type="text" value="${esc(ui.rootSearch)}" placeholder="搜尋單字、中文或詞根 (如 hibit)..." class="w-full md:w-72 px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                <button data-rfam="ALL" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ui.activeRootFamily === "ALL" ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-700"}">全部 (${all.length})</button>
+                ${sortedFams.map(([fam, cnt]) => `
+                  <button data-rfam="${esc(fam)}" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ui.activeRootFamily === fam ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100"}">${esc(fam)} (${cnt})</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${list.map((w) => {
+                const mb = getMasteryBadge(w.id);
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3 card-hover">
+                    <div>
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <h4 class="text-lg font-extrabold text-slate-900">${esc(w.word)} <span class="text-xs font-mono font-normal text-slate-400">${esc(w.ipa)}</span></h4>
+                          <p class="text-sm font-bold text-indigo-800 mt-0.5">${esc(w.meaning)}</p>
+                        </div>
+                        <button data-speak="${esc(w.word)}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs">🔊</button>
+                      </div>
+                      <p class="mt-2 text-xs text-slate-700 bg-amber-50/70 p-2.5 rounded-xl border border-amber-100 leading-relaxed">
+                        <strong class="text-amber-900">[${esc(w.root)}]</strong> ${esc(w.rootExplain)}
+                      </p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                      <span class="px-2 py-0.5 rounded border font-bold ${mb.cls}">${mb.label}</span>
+                      <button data-open-unit="${w.unitId}" class="text-indigo-600 font-bold hover:underline">前往 Unit ${w.unitId} →</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      /* ---------------- TAB 4: MISTAKE NOTEBOOK ---------------- */
+      function renderMistakesTab() {
+        if (ui.quiz.active && ui.quiz.source === "mistakes") {
+          return `
+            <div class="space-y-4 animate-fade">
+              <button id="exitMistakeQuizBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700">← 返回錯題列表</button>
+              ${renderQuizRunner()}
+            </div>
+          `;
+        }
+
+        const ids = getActiveMistakeIds();
+        const items = ids.map((id) => ({ w: getWordById(id), meta: appData.mistakes[id] }))
+          .filter((x) => x.w)
+          .sort((a, b) => b.meta.count - a.meta.count);
+
+        return `
+          <div class="space-y-5 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-900">錯題強化本</h2>
+                <p class="text-sm text-slate-500 mt-0.5">測驗答錯或 SRS 點「重來」的單字會自動收錄於此，答對後即可一鍵移除。</p>
+              </div>
+              ${items.length > 0 ? `
+                <div class="flex flex-wrap gap-2 shrink-0">
+                  <button id="startMistakeQuizBtn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-xs">🔥 開始錯題重測 (${items.length} 題)</button>
+                  <button id="exportMistakesCsvBtn" class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-xs">匯出錯題 Anki</button>
+                </div>
+              ` : ""}
+            </div>
+
+            ${items.length === 0 ? `
+              <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-2">
+                <div class="text-3xl">✨</div>
+                <h3 class="text-lg font-extrabold text-slate-900">目前沒有任何錯題！</h3>
+                <p class="text-sm text-slate-500">去挑戰單元 1 或單元 2 的實戰測驗，任何答錯的字都會自動記錄在此。</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${items.map(({ w, meta }) => `
+                  <div class="bg-white rounded-2xl border border-rose-200 p-5 space-y-3 shadow-xs">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <h4 class="text-xl font-extrabold text-slate-900">${esc(w.word)}</h4>
+                          <span class="text-xs font-mono text-slate-500">${esc(w.ipa)}</span>
+                          <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold">錯誤 ${meta.count} 次</span>
+                        </div>
+                        <p class="text-sm font-bold text-indigo-800 mt-1">${esc(w.meaning)}</p>
+                      </div>
+                      <div class="flex gap-1.5 shrink-0">
+                        <button data-speak="${esc(w.word)}" class="p-2 rounded-xl bg-slate-100 text-xs">🔊</button>
+                        <button data-clear-mistake="${w.id}" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">✓ 已掌握</button>
+                      </div>
+                    </div>
+                    <p class="text-xs text-slate-700 bg-amber-50/70 p-3 rounded-xl border border-amber-100"><strong>${esc(w.root)}：</strong>${esc(w.rootExplain)}</p>
+                    <p class="text-xs text-slate-700 font-medium">${highlightWord(w.exampleEn, w.word)}</p>
+                  </div>
+                `).join("")}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      /* ---------------- TAB 5: GITHUB GIST CLOUD SYNC & BACKUP ---------------- */
+      function renderSyncTab(m) {
+        const creds = getCreds();
+        const isConfigured = !!(creds.token && creds.gistId);
+
+        return `
+          <div class="max-w-4xl mx-auto space-y-5 animate-fade">
+            <!-- Header Status Banner -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+              <div class="space-y-1">
+                <h2 class="text-xl font-extrabold text-slate-900">☁️ GitHub Gist 雲端同步與跨裝置備份</h2>
+                <p class="text-sm text-slate-500">
+                  將學習進度、SM-2 排程、錯題本與 AI 生成單元安全保存在您的私密 GitHub Gist 中，平板與手機開網頁即自動同步。
+                </p>
+                ${ui.syncMessage ? `<p class="text-xs font-bold text-indigo-600 pt-1">狀態訊息：${esc(ui.syncMessage)}</p>` : ""}
+              </div>
+              <div class="px-3.5 py-2.5 rounded-xl border text-xs font-bold shrink-0 ${
+                isConfigured ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-amber-50 border-amber-200 text-amber-800"
+              }">
+                <div>${isConfigured ? "✅ 已連結私密 Gist" : "⚠️ 尚未完成同步連結"}</div>
+                ${creds.lastSynced ? `<div class="text-[11px] font-normal opacity-80 mt-0.5">上次同步：${new Date(creds.lastSynced).toLocaleString("zh-TW")}</div>` : ""}
+              </div>
+            </div>
+
+            <!-- Section 1: GitHub Credentials & Actions -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-xs">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-slate-900 text-base">1. GitHub Gist 同步設定（僅存於本機瀏覽器，絕不上傳雲端）</h3>
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input id="autoSyncCheckbox" type="checkbox" ${creds.autoSync ? "checked" : ""} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+                  <span class="text-xs font-bold text-slate-700">自動同步（開啟自動拉取 / 變更 2.5 秒自動上傳）</span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-700">GitHub Personal Access Token (Classic，需勾選 <code class="bg-slate-100 px-1 rounded">gist</code>)</label>
+                  <div class="flex gap-1.5">
+                    <input id="ghTokenInput" type="${ui.showToken ? "text" : "password"}" value="${esc(creds.token)}" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="flex-1 px-3.5 py-2 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                    <button id="toggleTokenBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">${ui.showToken ? "隱藏" : "顯示"}</button>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-700">私密 Gist ID（首次使用可留空，按下方按鈕自動建立）</label>
+                  <input id="ghGistIdInput" type="text" value="${esc(creds.gistId)}" placeholder="例如：a1b2c3d4e5f6..." class="w-full px-3.5 py-2 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                </div>
+              </div>
+
+              <!-- Gemini API Key for GitHub Pages AI Unit Generation -->
+              <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                <label class="block text-xs font-bold text-slate-700">Gemini API Key（選填，用於在 GitHub Pages 上即時生成單元 3–500）</label>
+                <div class="flex gap-1.5 max-w-xl">
+                  <input id="geminiKeyInput" type="${ui.showGeminiKey ? "text" : "password"}" value="${esc(creds.geminiKey)}" placeholder="AIzaSy..." class="flex-1 px-3.5 py-2 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                  <button id="toggleGeminiBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">${ui.showGeminiKey ? "隱藏" : "顯示"}</button>
+                  <button id="saveCredsBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">儲存設定</button>
+                </div>
+              </div>
+
+              <!-- Primary Sync Action Buttons -->
+              <div class="pt-3 border-t border-slate-100 space-y-3">
+                ${!creds.gistId ? `
+                  <button id="createGistBtn" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-md transition-all">
+                    🚀 建立私密 Gist 並首次上傳（自動填入 Gist ID）
+                  </button>
+                ` : ""}
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button id="btnSmartSync" class="py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-xs transition-all">
+                    🔄 智慧同步 (Smart Sync)
+                    <span class="block text-[11px] font-normal text-indigo-100 mt-0.5">自動合併最新進度並雙向更新</span>
+                  </button>
+                  <button id="btnPushGist" class="py-3 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm transition-all">
+                    ⬆️ 本機上傳覆蓋雲端 (Push)
+                    <span class="block text-[11px] font-normal text-slate-500 mt-0.5">以目前裝置為主強制覆蓋 Gist</span>
+                  </button>
+                  <button id="btnPullGist" class="py-3 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm transition-all">
+                    ⬇️ 從雲端拉取覆蓋本機 (Pull)
+                    <span class="block text-[11px] font-normal text-slate-500 mt-0.5">以 Gist 雲端為主覆蓋此裝置</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Collapsible Setup Guide -->
+              <details class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm text-slate-600">
+                <summary class="font-bold text-slate-800 cursor-pointer select-none">📖 如何申請免費的 GitHub Classic Token（僅需 1 分鐘）？</summary>
+                <ol class="list-decimal pl-5 mt-3 space-y-1.5 leading-relaxed">
+                  <li>登入 GitHub → 點擊右上角頭像 → <strong>Settings</strong> → 左側選單最下方 <strong>Developer settings</strong>。</li>
+                  <li>點擊 <strong>Personal access tokens</strong> → 選擇 <strong>Tokens (classic)</strong> → 點 <strong>Generate new token (classic)</strong>。</li>
+                  <li>Note 填寫 <code>LexiForge Sync</code>，Expiration 可選 <strong>No expiration</strong>（永久有效）。</li>
+                  <li>在下方權限清單中，<strong>只需要勾選 <code>gist</code></strong>（其他都不用勾），點擊最下方 <strong>Generate token</strong>。</li>
+                  <li>複製生成的 <code>ghp_...</code> 金鑰貼到上方欄位，點擊 <strong>「🚀 建立私密 Gist 並首次上傳」</strong> 即大功告成！</li>
+                </ol>
+              </details>
+            </div>
+
+            <!-- Section 2: Cross-Device Quick Pairing Code -->
+            <div class="bg-white rounded-2xl border border-indigo-200/80 p-5 sm:p-6 space-y-4 shadow-xs">
+              <div>
+                <h3 class="font-extrabold text-slate-900 text-base">2. 📱 跨裝置快速配對碼（平板 ↔ 手機免手動打字）</h3>
+                <p class="text-xs text-slate-500 mt-1">在第一台裝置設定好後複製配對碼，透過個人私密備忘錄或 LINE 一人好友傳到另一台裝置貼上即可一鍵完成連線。</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <div class="space-y-2">
+                  <button id="copyPairingBtn" class="w-full py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-sm transition-all">
+                    📋 複製跨裝置配對碼（含 Token / Gist ID / Gemini Key）
+                  </button>
+                  <p class="text-[11px] text-rose-600 font-semibold">⚠️ 安全提醒：配對碼內含您的 GitHub Token 與 API Key，請勿公開分享或張貼至群組。</p>
+                </div>
+                <div class="flex gap-2">
+                  <input id="pastePairingInput" type="text" placeholder="在此貼上另一台裝置的配對碼..." class="flex-1 px-3.5 py-2.5 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                  <button id="applyPairingBtn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white font-bold text-xs shrink-0">一鍵匯入</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 3: Local JSON Backup & Anki CSV -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">
+                <h3 class="font-extrabold text-slate-900 text-base">3. 📤 本機備份與 Anki 匯出</h3>
+                <p class="text-xs text-slate-500">目前已解鎖 ${m.loadedUnits} 單元（${m.unlockedWords} 字）</p>
+                <button id="btnExportJson" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm text-left">
+                  💾 下載本機 JSON 完整備份
+                </button>
+                <button id="btnExportAnkiAll" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm text-left">
+                  🃏 匯出 Anki 牌組 (.csv，UTF-8 BOM 不亂碼)
+                </button>
+                <button id="btnExportAnkiMis" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs text-left">
+                  🔥 僅匯出錯題強化本 Anki (.csv · ${m.mistakeCount} 字)
+                </button>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">
+                <h3 class="font-extrabold text-slate-900 text-base">4. 📥 匯入本機 JSON 備份</h3>
+                <label class="block w-full p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50 text-center cursor-pointer">
+                  <span class="text-sm font-bold text-indigo-700">📂 選擇 .json 檔案上傳合併</span>
+                  <input id="importJsonFile" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+                <textarea id="importJsonArea" rows="3" placeholder="或直接貼上 JSON 備份文字..." class="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-mono"></textarea>
+                <button id="btnImportJsonPaste" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">匯入貼上的 JSON</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* =========================================================================
+       * 13. DYNAMIC EVENT BINDINGS
+       * ========================================================================= */
+      function bindEvents() {
+        // Open unit
+        document.querySelectorAll("[data-open-unit]").forEach((b) => {
+          b.addEventListener("click", () => {
+            ui.selectedUnitId = Number(b.dataset.openUnit);
+            ui.activeTab = "units";
+            ui.unitSubMode = "study";
+            ui.flashcardIndex = 0;
+            ui.generationError = null;
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
+
+        document.getElementById("backMapBtn")?.addEventListener("click", () => {
+          ui.selectedUnitId = null;
+          ui.quiz.active = false;
+          renderAll();
+        });
+
+        document.getElementById("kpiSRSBtn")?.addEventListener("click", () => {
+          ui.activeTab = "srs";
+          initSRSSession(false);
+        });
+
+        // Map filters
+        document.querySelectorAll("[data-track]").forEach((b) => {
+          b.addEventListener("click", () => { ui.trackFilter = b.dataset.track; renderAll(); });
+        });
+        document.querySelectorAll("[data-range]").forEach((b) => {
+          b.addEventListener("click", () => { ui.rangePage = Number(b.dataset.range); renderAll(); });
+        });
+        const mapSearch = document.getElementById("mapSearchInput");
+        if (mapSearch) {
+          mapSearch.addEventListener("input", (e) => {
+            ui.mapSearch = e.target.value;
+            renderAll();
+            const el = document.getElementById("mapSearchInput");
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+          });
+        }
+        document.getElementById("mapStatusSelect")?.addEventListener("change", (e) => {
+          ui.statusFilter = e.target.value;
+          renderAll();
+        });
+        document.getElementById("resetMapBtn")?.addEventListener("click", () => {
+          ui.trackFilter = "all"; ui.statusFilter = "all"; ui.mapSearch = ""; renderAll();
+        });
+
+        // Unit study / quiz toggles
+        document.querySelectorAll("[data-submode]").forEach((b) => {
+          b.addEventListener("click", () => { ui.unitSubMode = b.dataset.submode; renderAll(); });
+        });
+        document.querySelectorAll("[data-layout]").forEach((b) => {
+          b.addEventListener("click", () => { ui.studyLayout = b.dataset.layout; renderAll(); });
+        });
+        document.querySelectorAll("[data-fc-idx]").forEach((b) => {
+          b.addEventListener("click", () => { ui.flashcardIndex = Number(b.dataset.fcIdx); renderAll(); });
+        });
+        document.getElementById("fcPrevBtn")?.addEventListener("click", () => {
+          if (ui.flashcardIndex > 0) { ui.flashcardIndex--; renderAll(); }
+        });
+        document.getElementById("fcNextBtn")?.addEventListener("click", () => {
+          const u = getUnitData(ui.selectedUnitId);
+          if (u && ui.flashcardIndex < u.words.length - 1) { ui.flashcardIndex++; renderAll(); }
+        });
+        document.getElementById("fcGoQuizBtn")?.addEventListener("click", () => {
+          const u = getUnitData(ui.selectedUnitId);
+          if (u) startQuiz(u.words, `單元 ${u.unitId} 實戰測驗`, u.unitId, true);
+        });
+
+        document.querySelectorAll("[data-add-srs]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const wId = b.dataset.addSrs;
+            appData.srs[wId] = computeNextSM2(getWordSRS(wId), 4);
+            appData.stats.xp = (appData.stats.xp || 0) + 5;
+            saveLocalData(true);
+            showToast("✅ 已加入 SM-2 間隔複習排程（+5 XP）！", "success");
+            renderAll();
+          });
+        });
+
+        // AI generator
+        document.getElementById("aiGenBtn")?.addEventListener("click", (e) => {
+          generateUnitWithAI(Number(e.currentTarget.dataset.genUnit));
+        });
+        document.getElementById("gotoSyncForKeyBtn")?.addEventListener("click", () => {
+          ui.activeTab = "sync";
+          renderAll();
+        });
+
+        // Speech
+        document.querySelectorAll("[data-speak]").forEach((b) => {
+          b.addEventListener("click", (e) => { e.stopPropagation(); speak(b.dataset.speak); });
+        });
+
+        // Quiz buttons
+        document.querySelectorAll("[data-launch-quiz]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const uid = Number(b.dataset.launchQuiz);
+            const u = getUnitData(uid);
+            if (u) startQuiz(u.words, `單元 ${uid} 實戰測驗`, uid, b.dataset.shuffle === "true");
+          });
+        });
+        document.querySelectorAll("[data-qopt]").forEach((b) => {
+          b.addEventListener("click", () => answerQuiz(Number(b.dataset.qopt)));
+        });
+        document.getElementById("quizNextBtn")?.addEventListener("click", nextQuiz);
+        document.getElementById("quizRetryWrongBtn")?.addEventListener("click", () => {
+          const missed = ui.quiz.wrongIds.map((id) => getWordById(id)).filter(Boolean);
+          if (missed.length) startQuiz(missed, "錯題即時重測", ui.quiz.source, true);
+        });
+        document.getElementById("quizExitBtn")?.addEventListener("click", () => {
+          ui.quiz.active = false;
+          ui.unitSubMode = "study";
+          renderAll();
+        });
+        document.querySelectorAll("[data-clear-mistake-inline]").forEach((b) => {
+          b.addEventListener("click", () => clearMistakeWord(b.dataset.clearMistakeInline));
+        });
+
+        // SRS buttons
+        document.getElementById("srsRevealBtn")?.addEventListener("click", () => {
+          ui.srsSession.revealed = true;
+          renderAll();
+        });
+        document.querySelectorAll("[data-srs-rate]").forEach((b) => {
+          b.addEventListener("click", () => rateSRS(Number(b.dataset.srsRate)));
+        });
+        document.getElementById("srsDueBtn")?.addEventListener("click", () => initSRSSession(false));
+        document.getElementById("srsAllBtn")?.addEventListener("click", () => initSRSSession(true));
+        document.getElementById("srsAllBtn2")?.addEventListener("click", () => initSRSSession(true));
+
+        // Roots explorer
+        const rootSearch = document.getElementById("rootSearchInput");
+        if (rootSearch) {
+          rootSearch.addEventListener("input", (e) => {
+            ui.rootSearch = e.target.value;
+            renderAll();
+            const el = document.getElementById("rootSearchInput");
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+          });
+        }
+        document.querySelectorAll("[data-rfam]").forEach((b) => {
+          b.addEventListener("click", () => { ui.activeRootFamily = b.dataset.rfam; renderAll(); });
+        });
+
+        // Mistakes tab
+        document.getElementById("startMistakeQuizBtn")?.addEventListener("click", () => {
+          const list = getActiveMistakeIds().map((id) => getWordById(id)).filter(Boolean);
+          if (list.length) startQuiz(list, "錯題強化專項測驗", "mistakes", true);
+        });
+        document.getElementById("exitMistakeQuizBtn")?.addEventListener("click", () => {
+          ui.quiz.active = false;
+          renderAll();
+        });
+        document.getElementById("exportMistakesCsvBtn")?.addEventListener("click", () => exportAnkiCSV(true));
+        document.querySelectorAll("[data-clear-mistake]").forEach((b) => {
+          b.addEventListener("click", () => clearMistakeWord(b.dataset.clearMistake));
+        });
+
+        // Sync tab controls
+        const saveInputsToLocal = () => {
+          const t = document.getElementById("ghTokenInput")?.value?.trim() || "";
+          const g = document.getElementById("ghGistIdInput")?.value?.trim() || "";
+          const k = document.getElementById("geminiKeyInput")?.value?.trim() || "";
+          localStorage.setItem(LS_KEYS.GH_TOKEN, t);
+          localStorage.setItem(LS_KEYS.GH_GIST_ID, g);
+          localStorage.setItem(LS_KEYS.GEMINI_KEY, k);
+        };
+
+        document.getElementById("toggleTokenBtn")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          ui.showToken = !ui.showToken;
+          renderAll();
+        });
+        document.getElementById("toggleGeminiBtn")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          ui.showGeminiKey = !ui.showGeminiKey;
+          renderAll();
+        });
+        document.getElementById("saveCredsBtn")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          showToast("✅ 憑證設定已儲存於本機瀏覽器！", "success");
+          renderAll();
+        });
+        document.getElementById("autoSyncCheckbox")?.addEventListener("change", (e) => {
+          localStorage.setItem(LS_KEYS.AUTO_SYNC, e.target.checked ? "true" : "false");
+          showToast(e.target.checked ? "✅ 已啟用自動同步" : "已暫停自動同步（仍可手動同步）", "info");
+        });
+        document.getElementById("createGistBtn")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          createPrivateGistAndUpload();
+        });
+        document.getElementById("btnSmartSync")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          smartSyncGist(false);
+        });
+        document.getElementById("btnPushGist")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          openConfirmModal(
+            "確定要以本機資料覆蓋雲端 Gist？",
+            "此操作會直接將目前裝置的學習紀錄覆蓋寫入雲端 Gist。若其他裝置有更新的進度，建議改用「🔄 智慧同步」。",
+            "確認上傳覆蓋",
+            "bg-indigo-600 hover:bg-indigo-700",
+            () => pushLocalToGist(false)
+          );
+        });
+        document.getElementById("btnPullGist")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          openConfirmModal(
+            "確定要從雲端 Gist 拉取並覆蓋本機？",
+            "此操作會用雲端 Gist 的資料取代此裝置目前的本機紀錄。若本機有剛完成的測驗尚未上傳，建議改用「🔄 智慧同步」。",
+            "確認拉取覆蓋",
+            "bg-rose-600 hover:bg-rose-700",
+            () => pullRemoteToLocal()
+          );
+        });
+
+        // Pairing Code
+        document.getElementById("copyPairingBtn")?.addEventListener("click", () => {
+          saveInputsToLocal();
+          const code = encodePairingCode();
+          if (!code) return;
+          if (copyToClipboard(code)) {
+            showToast("📋 已複製跨裝置配對碼！請貼到另一台裝置的一鍵匯入欄。", "success");
+          } else {
+            openModal(`
+              <div class="p-6 space-y-3">
+                <h3 class="font-extrabold text-slate-900">您的跨裝置配對碼</h3>
+                <textarea readonly rows="4" class="w-full p-3 rounded-xl border border-slate-200 text-xs font-mono bg-slate-50">${esc(code)}</textarea>
+                <div class="text-right"><button id="closePairModal" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">關閉</button></div>
+              </div>
+            `);
+            document.getElementById("closePairModal")?.addEventListener("click", closeModal);
+          }
+        });
+        document.getElementById("applyPairingBtn")?.addEventListener("click", () => {
+          const val = document.getElementById("pastePairingInput")?.value || "";
+          decodeAndApplyPairingCode(val);
+        });
+
+        // Local Backup & Anki
+        document.getElementById("btnExportJson")?.addEventListener("click", exportJSONBackup);
+        document.getElementById("btnExportAnkiAll")?.addEventListener("click", () => exportAnkiCSV(false));
+        document.getElementById("btnExportAnkiMis")?.addEventListener("click", () => exportAnkiCSV(true));
+        document.getElementById("importJsonFile")?.addEventListener("change", (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => importJSONText(String(ev.target?.result || ""));
+          reader.readAsText(f, "utf-8");
+        });
+        document.getElementById("btnImportJsonPaste")?.addEventListener("click", () => {
+          const txt = document.getElementById("importJsonArea")?.value?.trim();
+          if (!txt) { showToast("請先貼上 JSON 文字。", "warning"); return; }
+          importJSONText(txt);
+        });
+      }
+
+      /* =========================================================================
+       * 14. STATIC HEADER EVENTS & BOOTSTRAP
+       * ========================================================================= */
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ui.activeTab = btn.dataset.tab;
+          if (ui.activeTab === "units") ui.selectedUnitId = null;
+          if (ui.activeTab === "srs") { initSRSSession(false); return; }
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      document.getElementById("brandHomeBtn").addEventListener("click", () => {
+        ui.activeTab = "units";
+        ui.selectedUnitId = null;
+        ui.quiz.active = false;
+        renderAll();
+      });
+
+      document.getElementById("headerSyncStatusBtn").addEventListener("click", () => {
+        ui.activeTab = "sync";
+        renderAll();
+      });
+
+      document.getElementById("headerQuickSyncBtn").addEventListener("click", () => {
+        smartSyncGist(false);
+      });
+
+      document.getElementById("speechRateToggle").addEventListener("click", () => {
+        ui.speechRate = ui.speechRate === 1.0 ? 0.8 : 1.0;
+        document.getElementById("speechRateLabel").textContent = `${ui.speechRate.toFixed(1)}x`;
+        showToast(`語音速度已切換為 ${ui.speechRate.toFixed(1)}x`, "info");
+      });
+
+      // Boot: initial render + auto Smart Sync on page load if configured
+      const initCreds = getCreds();
+      if (initCreds.token && initCreds.gistId) {
+        ui.syncState = "synced";
+      }
+      renderAll();
+
+      if (initCreds.autoSync && initCreds.token && initCreds.gistId) {
+        smartSyncGist(true);
+      }
+    })();
+  </script>
+</body>
+</html>
