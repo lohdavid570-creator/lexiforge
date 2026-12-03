@@ -44,12 +44,12 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
             </svg>
           </div>
-          <div class="truncate">
-            <div class="font-extrabold text-slate-900 tracking-tight text-sm sm:text-lg leading-none truncate">
-              LexiForge <span class="text-indigo-600">10,000</span>
-              <span class="ml-1 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600 text-[10px] font-extrabold align-middle">v2.4</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-slate-900 tracking-tight text-sm sm:text-lg leading-none truncate">LexiForge <span class="text-indigo-600">10,000</span></span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600 text-[10px] font-extrabold">v2.5</span>
             </div>
-            <p class="text-[11px] text-slate-500 font-medium hidden sm:block mt-0.5">詞根與檢定實戰系統 · GitHub Gist 雲端同步＋中文詳解版</p>
+            <p class="text-[11px] text-slate-500 font-medium hidden sm:block mt-0.5 truncate">詞根與檢定實戰系統 · GitHub Gist 雲端同步＋中文詳解版</p>
           </div>
         </button>
 
@@ -896,6 +896,189 @@
         };
       }
 
+      // Normalize any legacy or AI-generated word object so etymology, phonetic & quiz never break
+      function normalizeWord(raw, unitId, idx, peerWords) {
+        const w = (raw && typeof raw === "object") ? raw : {};
+        const meta = getUnitMeta(unitId);
+        const wordStr = String(w.word || w.term || w.en || "").trim();
+        const posStr = String(w.pos || w.partOfSpeech || w.type || "").trim();
+        const meaningStr = String(w.meaning || w.zh || w.meaningZh || w.definition || w.def || w.translation || "").trim();
+        const phoneticStr = String(w.phonetic || w.ipa || w.pronunciation || w.phonetics || "").trim();
+
+        let examTagStr = "";
+        if (typeof w.examTag === "string" && w.examTag.trim()) examTagStr = w.examTag.trim();
+        else if (typeof w.exam === "string" && w.exam.trim()) examTagStr = w.exam.trim();
+        else if (Array.isArray(w.tags) && w.tags.length) examTagStr = w.tags.join(" / ");
+        else if (typeof w.tag === "string" && w.tag.trim()) examTagStr = w.tag.trim();
+        else if (typeof w.category === "string" && w.category.trim()) examTagStr = w.category.trim();
+        else examTagStr = meta.track.toUpperCase();
+
+        // Extract rootTag & etymology across all legacy schemas (string or nested object)
+        const rootObj = (w.root && typeof w.root === "object") ? w.root : (w.rootInfo && typeof w.rootInfo === "object" ? w.rootInfo : null);
+        const rootTagStr = String(
+          w.rootTag ||
+          (typeof w.root === "string" ? w.root : "") ||
+          (rootObj && (rootObj.tag || rootObj.root || rootObj.name)) ||
+          w.roots || w.rootFamily || w.morpheme || ""
+        ).trim();
+
+        const etymologyStr = String(
+          w.etymology ||
+          w.etymologyZh ||
+          w.rootExplanation ||
+          w.rootExplain ||
+          w.rootBreakdown ||
+          w.rootAnalysis ||
+          w.rootDesc ||
+          w.rootDetail ||
+          w.rootMeaning ||
+          w.origin ||
+          (rootObj && (rootObj.explanation || rootObj.explain || rootObj.desc || rootObj.meaning || rootObj.breakdown)) ||
+          ""
+        ).trim();
+
+        let relatedArr = [];
+        const rawRel = w.relatedWords || w.related || w.cognates || w.family || w.derivatives;
+        if (Array.isArray(rawRel)) relatedArr = rawRel.map((x) => String(x || "").trim()).filter(Boolean);
+        else if (typeof rawRel === "string" && rawRel.trim()) relatedArr = rawRel.split(/[,、;/]/).map((x) => x.trim()).filter(Boolean);
+
+        const exObj = (w.example && typeof w.example === "object") ? w.example : null;
+        const exampleEnStr = String(w.exampleEn || (typeof w.example === "string" ? w.example : "") || (exObj && (exObj.en || exObj.sentence)) || w.sentence || "").trim();
+        const exampleZhStr = String(w.exampleZh || w.exampleTranslation || (exObj && (exObj.zh || exObj.translation)) || "").trim();
+
+        // Extract quiz from nested w.quiz / w.mcq / w.test OR flat legacy fields
+        const rawQ = (w.quiz && typeof w.quiz === "object") ? w.quiz :
+                     (w.mcq && typeof w.mcq === "object") ? w.mcq :
+                     (w.test && typeof w.test === "object") ? w.test : {};
+        let qText = String(rawQ.question || rawQ.prompt || rawQ.sentence || rawQ.q || w.quizQuestion || w.question || "").trim();
+        let qSentZh = String(rawQ.sentenceZh || rawQ.questionZh || rawQ.translation || w.quizSentenceZh || "").trim();
+        let qOpts = Array.isArray(rawQ.options) ? rawQ.options :
+                    Array.isArray(rawQ.choices) ? rawQ.choices :
+                    Array.isArray(w.quizOptions) ? w.quizOptions :
+                    Array.isArray(w.options) ? w.options : [];
+        qOpts = qOpts.map((o) => String(o || "").trim()).filter(Boolean);
+
+        let qOptZh = Array.isArray(rawQ.optionMeanings) ? rawQ.optionMeanings :
+                     Array.isArray(rawQ.optionsZh) ? rawQ.optionsZh :
+                     Array.isArray(w.optionMeanings) ? w.optionMeanings : [];
+
+        // Resolve answerIndex whether stored as number, letter ("A"-"D"), or answer word string
+        const rawAns = rawQ.answerIndex !== undefined ? rawQ.answerIndex :
+                       rawQ.correctIndex !== undefined ? rawQ.correctIndex :
+                       rawQ.ansIndex !== undefined ? rawQ.ansIndex :
+                       rawQ.answer !== undefined ? rawQ.answer :
+                       rawQ.correct !== undefined ? rawQ.correct :
+                       w.quizAnswer !== undefined ? w.quizAnswer : w.answerIndex;
+
+        let ansIdx = -1;
+        if (typeof rawAns === "number" && !isNaN(rawAns) && rawAns >= 0 && rawAns < qOpts.length) {
+          ansIdx = rawAns;
+        } else if (typeof rawAns === "string") {
+          const tAns = rawAns.trim();
+          const letterMap = { A: 0, B: 1, C: 2, D: 3 };
+          if (letterMap[tAns.toUpperCase()] !== undefined && letterMap[tAns.toUpperCase()] < qOpts.length) {
+            ansIdx = letterMap[tAns.toUpperCase()];
+          } else if (/^[0-3]$/.test(tAns) && Number(tAns) < qOpts.length) {
+            ansIdx = Number(tAns);
+          } else {
+            ansIdx = qOpts.findIndex((o) => o.toLowerCase() === tAns.toLowerCase());
+          }
+        }
+
+        let syntheticQuiz = false;
+        // Synthesize guaranteed playable quiz if legacy record lacked quiz fields
+        if (!qText || qOpts.length < 2) {
+          syntheticQuiz = true;
+          if (exampleEnStr && wordStr) {
+            const stem = wordStr.length > 5 ? wordStr.slice(0, wordStr.length - 1) : wordStr;
+            const escStem = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            try {
+              const re = new RegExp(`\\b${escStem}[a-zA-Z-]*\\b`, "i");
+              const match = exampleEnStr.match(re);
+              if (match) {
+                qText = exampleEnStr.replace(re, "______");
+                if (!qSentZh && exampleZhStr) qSentZh = exampleZhStr;
+              }
+            } catch (e) {}
+          }
+          if (!qText) {
+            qText = `Choose the English word that best matches "${meaningStr || wordStr}": ______`;
+            if (!qSentZh) qSentZh = `請選出最符合「${meaningStr || wordStr}」意思的英文單字。`;
+          }
+          const distractors = [];
+          const peers = Array.isArray(peerWords) ? peerWords : [];
+          for (const p of peers) {
+            const pw = String((p && (p.word || p.term)) || "").trim();
+            if (pw && pw.toLowerCase() !== wordStr.toLowerCase() && !distractors.includes(pw)) {
+              distractors.push(pw);
+              if (distractors.length >= 3) break;
+            }
+          }
+          const fallbacks = ["evaluate", "implement", "modify", "integrate"];
+          while (distractors.length < 3) {
+            const fb = fallbacks.shift();
+            if (fb && fb.toLowerCase() !== wordStr.toLowerCase() && !distractors.includes(fb)) distractors.push(fb);
+          }
+          qOpts = [wordStr || "option", ...distractors.slice(0, 3)];
+          ansIdx = 0;
+          qOptZh = qOpts.map((opt) => {
+            if (opt.toLowerCase() === wordStr.toLowerCase()) return `${posStr ? posStr + " " : ""}${meaningStr}`;
+            const peerHit = peers.find((p) => String((p && (p.word || p.term)) || "").trim().toLowerCase() === opt.toLowerCase());
+            if (peerHit) {
+              const pPos = peerHit.pos || "";
+              const pMean = peerHit.meaning || peerHit.zh || "";
+              return `${pPos ? pPos + " " : ""}${pMean}`;
+            }
+            return "";
+          });
+        } else {
+          if (ansIdx < 0 || ansIdx >= qOpts.length) {
+            const foundWordIdx = qOpts.findIndex((o) => o.toLowerCase() === wordStr.toLowerCase());
+            ansIdx = foundWordIdx >= 0 ? foundWordIdx : 0;
+          }
+          while (qOpts.length < 4) qOpts.push("alternative");
+          qOpts = qOpts.slice(0, 4);
+        }
+
+        const qExplain = String(rawQ.explanation || rawQ.explain || rawQ.reason || w.quizExplanation || etymologyStr || meaningStr || "").trim();
+
+        return {
+          id: String(w.id || `u${unitId}_w${idx + 1}`),
+          word: wordStr,
+          phonetic: phoneticStr,
+          pos: posStr || "v./n.",
+          examTag: examTagStr,
+          meaning: meaningStr,
+          rootTag: rootTagStr,
+          etymology: etymologyStr,
+          relatedWords: relatedArr,
+          exampleEn: exampleEnStr,
+          exampleZh: exampleZhStr,
+          quiz: {
+            question: qText,
+            sentenceZh: qSentZh,
+            options: qOpts,
+            optionMeanings: Array.isArray(qOptZh) && qOptZh.length === 4 ? qOptZh : ["", "", "", ""],
+            answerIndex: ansIdx,
+            explanation: qExplain,
+            isSynthetic: syntheticQuiz || !!rawQ.isSynthetic
+          }
+        };
+      }
+
+      function normalizeUnitObject(u, fallbackUnitId) {
+        const uid = Number((u && u.unitId) || fallbackUnitId);
+        const meta = getUnitMeta(uid);
+        const rawWords = Array.isArray(u && u.words) ? u.words : [];
+        return Object.assign({}, u, {
+          unitId: uid,
+          title: (u && u.title) || meta.title,
+          track: (u && u.track) || meta.track,
+          trackLabel: (u && u.trackLabel) || meta.trackLabel,
+          words: rawWords.map((w, i) => normalizeWord(w, uid, i, rawWords))
+        });
+      }
+
       function normalizeIncomingState(rawObj) {
         const def = createDefaultPersistentState();
         if (!rawObj || typeof rawObj !== "object") return def;
@@ -904,7 +1087,7 @@
         for (const [k, u] of Object.entries(rawUnits)) {
           const uid = Number((u && u.unitId) || k);
           if (!uid || uid <= 2 || !u || !Array.isArray(u.words)) continue;
-          normalizedUnits[uid] = Object.assign({}, u, { unitId: uid });
+          normalizedUnits[uid] = normalizeUnitObject(u, uid);
         }
         return {
           version: 2,
@@ -917,13 +1100,27 @@
         };
       }
 
+      function scoreUnitRichness(u) {
+        if (!u || !Array.isArray(u.words)) return 0;
+        let score = 0;
+        u.words.forEach((w) => {
+          if (w.etymology && w.etymology.length > 4) score += 3;
+          if (w.rootTag) score += 1;
+          if (w.phonetic) score += 1;
+          if (w.quiz && w.quiz.question && !w.quiz.isSynthetic) score += 2;
+          if (w.quiz && w.quiz.sentenceZh) score += 2;
+          if (w.quiz && Array.isArray(w.quiz.optionMeanings) && w.quiz.optionMeanings.every((m) => m && m.trim())) score += 2;
+        });
+        return score;
+      }
+
       function mergeStates(local, remote) {
         local = normalizeIncomingState(local);
         if (!remote || typeof remote !== "object") return local;
         remote = normalizeIncomingState(remote);
         const merged = createDefaultPersistentState();
 
-        // 1. Merge generatedUnits (preserve all units; prefer richer quiz Chinese data)
+        // 1. Merge generatedUnits (preserve all units; prefer richer etymology + quiz Chinese data)
         const allUids = new Set([...Object.keys(local.generatedUnits), ...Object.keys(remote.generatedUnits)]);
         allUids.forEach((uid) => {
           const lU = local.generatedUnits[uid];
@@ -933,9 +1130,7 @@
           } else if (!lU && rU) {
             merged.generatedUnits[uid] = rU;
           } else if (lU && rU) {
-            const lRich = lU.words.filter((w) => w.quiz && w.quiz.sentenceZh).length;
-            const rRich = rU.words.filter((w) => w.quiz && w.quiz.sentenceZh).length;
-            merged.generatedUnits[uid] = lRich >= rRich ? lU : rU;
+            merged.generatedUnits[uid] = scoreUnitRichness(lU) >= scoreUnitRichness(rU) ? lU : rU;
           }
         });
 
@@ -1453,18 +1648,21 @@
         const exact = all.find((w) => w.word.toLowerCase() === clean);
         if (exact) return `${exact.pos ? exact.pos + " " : ""}${exact.meaning}`;
         const stem = all.find((w) => clean.startsWith(w.word.toLowerCase().slice(0, 5)) && w.word.length >= 5);
-        if (stem) return `${stem.pos ? stem.pos + " " : ""}${stem.meaning}`;
-        return "";
+        return stem ? `${stem.pos ? stem.pos + " " : ""}${stem.meaning}` : "";
       }
 
-      function unitNeedsChineseEnrichment(unitObj) {
-        if (!unitObj || unitObj.unitId <= 2 || !Array.isArray(unitObj.words)) return false;
-        return unitObj.words.some((w) => {
+      function getUnitMissingStatus(unitObj) {
+        if (!unitObj || unitObj.unitId <= 2 || !Array.isArray(unitObj.words)) {
+          return { missingRoot: false, missingQuizZh: false, needsAny: false };
+        }
+        const missingRoot = unitObj.words.some((w) => !w.etymology || w.etymology.trim().length < 4 || !w.rootTag || !w.phonetic);
+        const missingQuizZh = unitObj.words.some((w) => {
           const q = w.quiz || {};
           const hasSentZh = typeof q.sentenceZh === "string" && q.sentenceZh.trim().length > 2;
           const hasOptsZh = Array.isArray(q.optionMeanings) && q.optionMeanings.length === 4 && q.optionMeanings.every((m) => m && m.trim().length > 0);
-          return !hasSentZh || !hasOptsZh;
+          return !!q.isSynthetic || !q.question || !hasSentZh || !hasOptsZh;
         });
+        return { missingRoot, missingQuizZh, needsAny: missingRoot || missingQuizZh };
       }
 
       function getWordSRS(wordId) {
@@ -1669,7 +1867,8 @@ Rules:
                 options: opts,
                 optionMeanings: optZh,
                 answerIndex: ansIdx,
-                explanation: String((item.quiz && item.quiz.explanation) || item.etymology || "").trim()
+                explanation: String((item.quiz && item.quiz.explanation) || item.etymology || "").trim(),
+                isSynthetic: false
               }
             };
           });
@@ -1679,25 +1878,26 @@ Rules:
             title: meta.title,
             track: meta.track,
             trackLabel: meta.trackLabel,
-            description: `由 Gemini AI 針對「${meta.title}」生成的 ${normalizedWords.length} 個完整單字、詞根拆解與含中譯實戰測驗。`,
+            description: `由 Gemini AI 生成的單元 ${unitId}（含完整詞根拆解與測驗中文詳解）。`,
             generatedAt: Date.now(),
             words: normalizedWords
           };
           ui.generatingUnitId = null;
+          ui.generationError = null;
           ui.unitSubMode = "study";
           ui.flashcardIndex = 0;
           saveLocalData(true);
-          showToast(`✨ 單元 ${unitId}（${normalizedWords.length} 字含中文詳解）已生成並自動同步！`, "success");
+          showToast(`✨ 單元 ${unitId}（${normalizedWords.length} 個單字）已生成並同步！`, "success");
           renderAll();
         } catch (err) {
           ui.generatingUnitId = null;
-          ui.generationError = err.message;
-          showToast(`單元生成失敗：${err.message}`, "error");
+          ui.generationError = err.message || "生成失敗";
+          showToast(`單元生成未完成：${ui.generationError}`, "error");
           renderAll();
         }
       }
 
-      async function enrichUnitQuizChinese(unitId) {
+      async function enrichUnitComplete(unitId) {
         const unitObj = appData.generatedUnits[unitId];
         if (!unitObj || !Array.isArray(unitObj.words)) return;
         ui.enrichingUnitId = unitId;
@@ -1705,9 +1905,12 @@ Rules:
 
         const compactList = unitObj.words.map((w) => ({
           id: w.id,
-          question: w.quiz.question,
-          options: w.quiz.options,
-          answer: w.quiz.options[w.quiz.answerIndex]
+          word: w.word,
+          pos: w.pos,
+          meaning: w.meaning,
+          exampleEn: w.exampleEn,
+          existingQuestion: (w.quiz && !w.quiz.isSynthetic) ? w.quiz.question : "",
+          existingOptions: (w.quiz && !w.quiz.isSynthetic && Array.isArray(w.quiz.options)) ? w.quiz.options : []
         }));
 
         const schema = {
@@ -1716,52 +1919,78 @@ Rules:
             type: "OBJECT",
             properties: {
               id: { type: "STRING" },
-              sentenceZh: { type: "STRING" },
-              optionMeanings: { type: "ARRAY", items: { type: "STRING" } }
+              phonetic: { type: "STRING" },
+              examTag: { type: "STRING" },
+              rootTag: { type: "STRING" },
+              etymology: { type: "STRING" },
+              relatedWords: { type: "ARRAY", items: { type: "STRING" } },
+              quiz: {
+                type: "OBJECT",
+                properties: {
+                  question: { type: "STRING" },
+                  sentenceZh: { type: "STRING" },
+                  options: { type: "ARRAY", items: { type: "STRING" } },
+                  optionMeanings: { type: "ARRAY", items: { type: "STRING" } },
+                  answerIndex: { type: "INTEGER" },
+                  explanation: { type: "STRING" }
+                },
+                required: ["question", "sentenceZh", "options", "optionMeanings", "answerIndex", "explanation"]
+              }
             },
-            required: ["id", "sentenceZh", "optionMeanings"]
+            required: ["id", "phonetic", "examTag", "rootTag", "etymology", "relatedWords", "quiz"]
           }
         };
 
         try {
           const results = await callGeminiJSON(
-            `Translate each quiz sentence (with the correct answer filled in) into natural Traditional Chinese (sentenceZh), and provide concise Traditional Chinese POS + meaning for all 4 options (optionMeanings) in exact order:\n${JSON.stringify(compactList)}`,
-            "You are a precise Traditional Chinese English translator. Return strict JSON array matching every item id.",
+            `Enrich these ${compactList.length} vocabulary entries for Unit ${unitId} (${unitObj.title}) in Traditional Chinese (繁體中文).
+For EVERY entry matching its exact id:
+1. Provide accurate IPA phonetic, examTag (e.g. "核心詞根 / TOEIC / TOEFL"), concise rootTag (e.g. "fer / lat"), detailed etymology breakdown (prefix + root + suffix + meaning evolution in Traditional Chinese), and 3-4 relatedWords.
+2. Provide a complete 4-option contextual fill-in-the-blank quiz:
+   - If existingQuestion & existingOptions are non-empty, keep them and add sentenceZh, optionMeanings (4 Traditional Chinese POS+meanings matching options[0..3]), answerIndex (0-3), and explanation.
+   - If existingQuestion is empty, create a natural business/engineering fill-in-the-blank question with "______", 4 plausible options, optionMeanings, answerIndex, sentenceZh, and explanation.
+Input words:\n${JSON.stringify(compactList)}`,
+            "You are a world-class English etymologist and Traditional Chinese TOEIC/TOEFL/IELTS curriculum author. Return strict JSON array matching every item id.",
             schema
           );
           const map = {};
           for (const r of results) map[r.id] = r;
-          unitObj.words.forEach((w) => {
+          unitObj.words = unitObj.words.map((w, idx) => {
             const hit = map[w.id];
-            if (hit) {
-              w.quiz.sentenceZh = String(hit.sentenceZh || "").trim();
-              if (Array.isArray(hit.optionMeanings) && hit.optionMeanings.length === 4) {
-                w.quiz.optionMeanings = hit.optionMeanings;
-              }
-            }
+            if (!hit) return w;
+            const mergedWord = Object.assign({}, w, {
+              phonetic: hit.phonetic || w.phonetic,
+              examTag: hit.examTag || w.examTag,
+              rootTag: hit.rootTag || w.rootTag,
+              etymology: hit.etymology || w.etymology,
+              relatedWords: (Array.isArray(hit.relatedWords) && hit.relatedWords.length) ? hit.relatedWords.slice(0, 5) : w.relatedWords,
+              quiz: Object.assign({}, hit.quiz || w.quiz, { isSynthetic: false })
+            });
+            return normalizeWord(mergedWord, unitId, idx, unitObj.words);
           });
-          // Also update active quiz items if currently running
+
+          // Refresh active quiz if currently open on this unit
           if (ui.quiz.active && ui.quiz.sourceUnitId === unitId) {
             ui.quiz.items.forEach((it) => {
-              const hit = map[it.wordObj.id];
-              if (hit) {
-                it.sentenceZh = String(hit.sentenceZh || "").trim();
-                if (Array.isArray(hit.optionMeanings) && hit.optionMeanings.length === 4) {
-                  it.optionMeanings = it.options.map((opt) => {
-                    const origIdx = it.wordObj.quiz.options.indexOf(opt);
-                    return origIdx >= 0 ? hit.optionMeanings[origIdx] : lookupOptionMeaningFallback(opt, it.wordObj);
-                  });
-                }
+              const updatedW = unitObj.words.find((x) => x.id === it.wordObj.id);
+              if (updatedW && updatedW.quiz) {
+                it.wordObj = updatedW;
+                it.question = updatedW.quiz.question;
+                it.sentenceZh = updatedW.quiz.sentenceZh;
+                it.options = [...updatedW.quiz.options];
+                it.optionMeanings = [...updatedW.quiz.optionMeanings];
+                it.answerIndex = updatedW.quiz.answerIndex;
+                it.explanation = updatedW.quiz.explanation;
               }
             });
           }
           ui.enrichingUnitId = null;
           saveLocalData(true);
-          showToast(`✅ 已成功補齊單元 ${unitId} 全部 20 題的句子中譯與選項中文，並同步至雲端！`, "success");
+          showToast(`✅ 已成功補齊單元 ${unitId} 全部 20 字的詞根拆解、音標與測驗中文詳解，並同步至雲端！`, "success");
           renderAll();
         } catch (err) {
           ui.enrichingUnitId = null;
-          showToast(`補齊中文失敗：${err.message}`, "error");
+          showToast(`補齊失敗：${err.message}`, "error");
           renderAll();
         }
       }
@@ -1815,58 +2044,72 @@ Rules:
        * 8. QUIZ & SRS RUNTIME
        * ========================================================================= */
       function startQuiz(wordsList, title, sourceUnitId, options) {
-        options = options || {};
-        let pool = [...wordsList];
-        if (options.onlyMistakes) {
-          pool = pool.filter((w) => appData.mistakes[w.id] && appData.mistakes[w.id].count > 0);
+        try {
+          options = options || {};
+          const uid = typeof sourceUnitId === "number" ? sourceUnitId : 0;
+          let pool = (Array.isArray(wordsList) ? wordsList : []).map((w, idx) =>
+            normalizeWord(w, w.unitId || uid || 3, idx, wordsList)
+          );
           if (pool.length === 0) {
-            showToast("這個範圍目前沒有錯題！", "success");
+            showToast("本單元目前沒有可測驗的單字。", "warning");
             return;
           }
-        }
-        if (options.shuffle !== false) {
-          for (let i = pool.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [pool[i], pool[j]] = [pool[j], pool[i]];
+          if (options.onlyMistakes) {
+            pool = pool.filter((w) => appData.mistakes[w.id] && appData.mistakes[w.id].count > 0);
+            if (pool.length === 0) {
+              showToast("這個範圍目前沒有錯題！", "success");
+              return;
+            }
           }
-        }
+          if (options.shuffle !== false) {
+            for (let i = pool.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+          }
 
-        const items = pool.map((w) => {
-          const origOpts = (w.quiz && Array.isArray(w.quiz.options) && w.quiz.options.length === 4)
-            ? w.quiz.options : [w.word, "evaluate", "implement", "modify"];
-          const origMeanings = (w.quiz && Array.isArray(w.quiz.optionMeanings) && w.quiz.optionMeanings.length === 4)
-            ? w.quiz.optionMeanings : origOpts.map((o) => lookupOptionMeaningFallback(o, w));
-          const paired = origOpts.map((text, i) => ({
-            text,
-            meaning: origMeanings[i] || lookupOptionMeaningFallback(text, w),
-            isCorrect: i === (w.quiz ? w.quiz.answerIndex : 0)
-          }));
-          for (let i = paired.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [paired[i], paired[j]] = [paired[j], paired[i]];
-          }
-          return {
-            wordObj: w,
-            question: w.quiz.question,
-            sentenceZh: (w.quiz && w.quiz.sentenceZh) || "",
-            options: paired.map((p) => p.text),
-            optionMeanings: paired.map((p) => p.meaning),
-            answerIndex: paired.findIndex((p) => p.isCorrect),
-            explanation: (w.quiz && w.quiz.explanation) || w.etymology
+          const items = pool.map((w) => {
+            const q = w.quiz || {};
+            const origOpts = (Array.isArray(q.options) && q.options.length === 4)
+              ? q.options : [w.word, "evaluate", "implement", "modify"];
+            const origMeanings = (Array.isArray(q.optionMeanings) && q.optionMeanings.length === 4)
+              ? q.optionMeanings : origOpts.map((o) => lookupOptionMeaningFallback(o, w));
+            const safeAnsIdx = (typeof q.answerIndex === "number" && q.answerIndex >= 0 && q.answerIndex < 4) ? q.answerIndex : 0;
+            const paired = origOpts.map((text, i) => ({
+              text,
+              meaning: origMeanings[i] || lookupOptionMeaningFallback(text, w),
+              isCorrect: i === safeAnsIdx
+            }));
+            for (let i = paired.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [paired[i], paired[j]] = [paired[j], paired[i]];
+            }
+            return {
+              wordObj: w,
+              question: q.question || `Select the English word matching "${w.meaning}": ______`,
+              sentenceZh: q.sentenceZh || "",
+              options: paired.map((p) => p.text),
+              optionMeanings: paired.map((p) => p.meaning),
+              answerIndex: Math.max(0, paired.findIndex((p) => p.isCorrect)),
+              explanation: q.explanation || w.etymology || w.meaning
+            };
+          });
+
+          ui.quiz = {
+            active: true, title, sourceUnitId, items,
+            currentIndex: 0, selectedOption: null, correctCount: 0,
+            wrongWordIds: [], finished: false
           };
-        });
-
-        ui.quiz = {
-          active: true, title, sourceUnitId, items,
-          currentIndex: 0, selectedOption: null, correctCount: 0,
-          wrongWordIds: [], finished: false
-        };
-        if (typeof sourceUnitId === "number") {
-          ui.selectedUnitId = sourceUnitId;
-          ui.unitSubMode = "quiz";
-          ui.activeTab = "units";
+          if (typeof sourceUnitId === "number") {
+            ui.selectedUnitId = sourceUnitId;
+            ui.unitSubMode = "quiz";
+            ui.activeTab = "units";
+          }
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          showToast(`啟動測驗時發生異常：${err.message}`, "error");
         }
-        renderAll();
       }
 
       function submitQuizAnswer(optIdx) {
@@ -2263,20 +2506,20 @@ Rules:
               <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center space-y-5 shadow-sm">
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-3xl shadow-md">✨</div>
                 <div>
-                  <div class="text-xs font-bold text-indigo-600">${esc(meta.trackLabel)}</div>
+                  <p class="text-xs font-bold text-indigo-600">${esc(meta.trackLabel)}</p>
                   <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">單元 ${unitId}：${esc(meta.title)}</h2>
                   <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                    屬於 10,000 字藍圖的第 <strong>${(unitId - 1) * 20 + 1}–${unitId * 20}</strong> 字。點擊下方按鈕由 Gemini AI (${GEMINI_MODEL}) 即時生成 20 個完整單字、詞根拆解、雙語例句與<strong>含句子中譯＋四選項中文</strong>的實戰測驗。
+                    屬於 10,000 字藍圖的第 <strong>${(unitId - 1) * 20 + 1}–${unitId * 20}</strong> 字。點擊下方按鈕由 Gemini AI（<code>${GEMINI_MODEL}</code>）即時生成 20 個完整單字、詞根拆解、雙語例句與<strong>含中文解析的實戰測驗</strong>，並自動保存與同步至 GitHub Gist。
                   </p>
                 </div>
                 ${ui.generationError ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(ui.generationError)}</div>` : ""}
                 ${isGen ? `
-                  <div class="py-4 space-y-2">
+                  <div class="py-4 space-y-2.5">
                     <div class="w-9 h-9 mx-auto border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
-                    <p class="text-sm font-bold text-indigo-700">✨ 正在生成單元 ${unitId} 的 20 個單字與中文測驗詳解...</p>
+                    <p class="text-sm font-bold text-indigo-700">✨ 正在生成單元 ${unitId} 的 20 個單字與中文詳解...</p>
                   </div>
                 ` : `
-                  <button id="btnGenerateUnit" data-gen-unit="${unitId}" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-sm shadow-md">
+                  <button id="btnGenerateUnit" data-gen-unit="${unitId}" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-sm shadow-md transition-all">
                     ✨ AI 即時生成本單元 20 個單字與測驗
                   </button>
                 `}
@@ -2285,9 +2528,22 @@ Rules:
           `;
         }
 
+        const missingStatus = getUnitMissingStatus(unitObj);
+        const unitEnrichBanner = missingStatus.needsAny ? `
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+              <strong>✨ 偵測到單元 ${unitId} 為舊版資料格式</strong>：${missingStatus.missingRoot ? "缺少詞根拆解或音標" : "部分測驗缺少句子中譯／選項中文"}（你的學習與 SRS 進度已完整保留）。點右側按鈕即可一次補滿並同步回雲端！
+            </div>
+            <button data-enrich-unit="${unitId}" ${ui.enrichingUnitId === unitId ? "disabled" : ""} class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shrink-0 shadow-xs disabled:opacity-60">
+              ${ui.enrichingUnitId === unitId ? "⏳ AI 補齊 20 字中（約 8–12 秒）..." : `✨ 一鍵 AI 補齊單元 ${unitId} 詞根＋音標＋測驗詳解`}
+            </button>
+          </div>
+        ` : "";
+
         return `
           <div class="space-y-4 animate-fade">
             ${header}
+            ${unitEnrichBanner}
             <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
               <div>
                 <h2 class="text-base sm:text-xl font-extrabold text-slate-900">單元 ${unitId}：${esc(unitObj.title)}</h2>
@@ -2326,7 +2582,7 @@ Rules:
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${idx + 1} / ${words.length}</span>
-                    <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">${esc(w.examTag)}</span>
+                    ${w.examTag ? `<span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">${esc(w.examTag)}</span>` : ""}
                     <span class="px-2.5 py-0.5 rounded-lg border text-xs font-semibold ${m.cls}">${m.label}</span>
                   </div>
                   <button data-mark-studied="${w.id}" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">✓ 標記已讀並排入 SRS</button>
@@ -2335,7 +2591,7 @@ Rules:
                 <div class="flex flex-wrap items-center gap-3">
                   <h3 class="text-3xl sm:text-4xl font-extrabold text-slate-900">${esc(w.word)}</h3>
                   <button data-speak="${esc(w.word)}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">🔊 發音</button>
-                  <span class="text-sm sm:text-base font-mono text-slate-500">${esc(w.phonetic)}</span>
+                  ${w.phonetic ? `<span class="text-sm sm:text-base font-mono text-slate-500">${esc(w.phonetic)}</span>` : ""}
                   <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-bold italic">${esc(w.pos)}</span>
                 </div>
                 <p class="mt-3 text-lg sm:text-2xl font-extrabold text-indigo-900">${esc(w.meaning)}</p>
@@ -2343,8 +2599,17 @@ Rules:
 
               <div class="p-5 sm:p-8 space-y-4">
                 <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 space-y-2">
-                  <span class="inline-block px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 text-xs font-extrabold">詞根拆解 · ${esc(w.rootTag)}</span>
-                  <p class="text-sm text-slate-800 leading-relaxed font-medium">${esc(w.etymology)}</p>
+                  <span class="inline-block px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 text-xs font-extrabold">詞根拆解${w.rootTag ? ` · ${esc(w.rootTag)}` : ""}</span>
+                  ${w.etymology ? `
+                    <p class="text-sm text-slate-800 leading-relaxed font-medium">${esc(w.etymology)}</p>
+                  ` : `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                      <p class="text-xs sm:text-sm text-amber-900/80">此舊版單字尚未存入詞根拆解說明。</p>
+                      <button data-enrich-unit="${unitObj.unitId}" ${ui.enrichingUnitId === unitObj.unitId ? "disabled" : ""} class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 disabled:opacity-60">
+                        ${ui.enrichingUnitId === unitObj.unitId ? "⏳ 補齊中..." : "✨ AI 一鍵補齊本單元詞根"}
+                      </button>
+                    </div>
+                  `}
                   ${w.relatedWords && w.relatedWords.length ? `
                     <div class="pt-2 border-t border-amber-200/60 flex flex-wrap gap-1.5 items-center">
                       <span class="text-xs font-bold text-amber-900">同根家族：</span>
@@ -2402,25 +2667,12 @@ Rules:
       }
 
       function renderUnitQuizPanel(unitObj) {
-        const needsZh = unitNeedsChineseEnrichment(unitObj);
-        const enrichBanner = needsZh ? `
-          <div class="max-w-2xl mx-auto mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-xs sm:text-sm text-amber-950">
-              <strong>💡 偵測到本單元為舊版生成資料</strong>：部分題目尚未存入句子中譯或選項中文，點右側按鈕即可一次補齊並同步回雲端。
-            </div>
-            <button id="btnEnrichUnitZh" data-enrich-unit="${unitObj.unitId}" ${ui.enrichingUnitId === unitObj.unitId ? "disabled" : ""} class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shrink-0 disabled:opacity-60">
-              ${ui.enrichingUnitId === unitObj.unitId ? "⏳ AI 補齊 20 題中..." : `✨ 一鍵 AI 補齊單元 ${unitObj.unitId} 全部中文詳解`}
-            </button>
-          </div>
-        ` : "";
-
         if (ui.quiz.active && ui.quiz.sourceUnitId === unitObj.unitId) {
-          return enrichBanner + renderActiveQuizCard();
+          return renderActiveQuizCard();
         }
 
         const unitMistakes = unitObj.words.filter((w) => appData.mistakes[w.id] && appData.mistakes[w.id].count > 0).length;
         return `
-          ${enrichBanner}
           <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 max-w-2xl mx-auto text-center space-y-5 shadow-sm">
             <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl">🎯</div>
             <div>
@@ -2917,8 +3169,8 @@ Rules:
         document.getElementById("btnGenerateUnit")?.addEventListener("click", (e) => {
           generateUnitWithGemini(Number(e.currentTarget.dataset.genUnit));
         });
-        document.getElementById("btnEnrichUnitZh")?.addEventListener("click", (e) => {
-          enrichUnitQuizChinese(Number(e.currentTarget.dataset.enrichUnit));
+        document.querySelectorAll("[data-enrich-unit]").forEach((b) => {
+          b.addEventListener("click", () => enrichUnitComplete(Number(b.dataset.enrichUnit)));
         });
         document.getElementById("btnEnrichSingleQ")?.addEventListener("click", () => {
           enrichSingleQuizItem(ui.quiz.items[ui.quiz.currentIndex]);
