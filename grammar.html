@@ -47,7 +47,7 @@
               <span class="font-extrabold text-slate-900 tracking-tight text-sm sm:text-lg leading-none truncate">
                 LexiForge <span class="text-teal-600">Grammar 100</span>
               </span>
-              <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-extrabold">v1.0</span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-extrabold">v1.2</span>
             </div>
             <p class="text-[11px] text-slate-500 font-medium hidden sm:block mt-0.5 truncate">
               多益／托福／雅思 100 單元 · 公式圖解 × 三重測驗 × SM-2 長久記憶
@@ -57,7 +57,6 @@
 
         <!-- Right Controls -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <!-- Link back to Vocab App on same GitHub Pages repo -->
           <a href="./index.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors" title="切換回 500 單元單字系統">
             <span>📖</span><span class="hidden sm:inline">單字系統</span>
           </a>
@@ -110,10 +109,6 @@
 
       /* =========================================================================
        * 1. STORAGE KEYS & CONSTANTS
-       *    - Uses a dedicated Gist file ("lexiforge-grammar-data.json") inside
-       *      your existing GitHub Gist so it NEVER overwrites vocab progress!
-       *    - Auto-reads existing GitHub Token / Gist ID / Gemini Key from
-       *      localStorage shared with index.html on the same GitHub Pages origin.
        * ========================================================================= */
       const GRAMMAR_DATA_KEY = "lexiforge_grammar_state_v1";
       const GRAMMAR_CFG_KEY = "lexiforge_grammar_cfg_v1";
@@ -128,7 +123,6 @@
           id: "core",
           name: "核心句構、時態與動詞系統",
           shortName: "核心句構",
-          range: "1–25",
           badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
           accentBar: "bg-indigo-600"
         },
@@ -136,7 +130,6 @@
           id: "toeic",
           name: "多益 TOEIC 商務與合約文法",
           shortName: "TOEIC 商務",
-          range: "26–50",
           badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
           accentBar: "bg-emerald-600"
         },
@@ -144,7 +137,6 @@
           id: "toefl",
           name: "托福 TOEFL 學術長難句拆解",
           shortName: "TOEFL 長難句",
-          range: "51–75",
           badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
           accentBar: "bg-sky-600"
         },
@@ -152,7 +144,6 @@
           id: "ielts",
           name: "雅思 IELTS 高分寫作與進階修辭",
           shortName: "IELTS 修辭",
-          range: "76–100",
           badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
           accentBar: "bg-violet-600"
         }
@@ -285,7 +276,7 @@
       const ALL_UNIT_METAS = Array.from({ length: 100 }, (_, i) => getUnitMeta(i + 1));
 
       /* =========================================================================
-       * 3. BUILT-IN CURATED GRAMMAR UNITS 1, 2, 3 (READY OUT-OF-THE-BOX)
+       * 3. BUILT-IN CURATED GRAMMAR UNITS 1, 2, 3
        * ========================================================================= */
       const BUILTIN_UNITS = {
         1: {
@@ -359,7 +350,7 @@
               prompt: "Before the firmware patch was released yesterday, several customers ______ intermittent connection losses.",
               sentenceZh: "在昨天發布韌體修補程式之前，數名客戶就已經回報過間歇性斷線問題。",
               options: ["reported", "have reported", "had reported", "will report"],
-              optionNotes: ["過去簡單式（語意可通但不如過去完成式精準標示先後）", "現在完成式（不可與過去事件時間軸混用）", "過去完成式（精準表達在昨天發布「之前」已發生）", "未來式（時間錯誤）"],
+              optionNotes: ["過去簡單式（不如過去完成式精準標示先後）", "現在完成式（不可與過去事件時間軸混用）", "過去完成式（精準表達在昨天發布「之前」已發生）", "未來式（時間錯誤）"],
               answerIndex: 2,
               explanation: "句中有明確的過去參照點（was released yesterday），而在該點「之前」已發生的動作標準使用過去完成式 had reported。"
             },
@@ -633,8 +624,20 @@
       };
 
       /* =========================================================================
-       * 4. PERSISTENT STATE, SHARED CONFIG AUTO-DISCOVERY & GIST SYNC
+       * 4. PERSISTENT STATE, CREDENTIAL SANITIZATION & GIST SYNC
        * ========================================================================= */
+      function cleanCredential(val) {
+        // Strips whitespace, quotes, and non-ASCII invisible chars that cause 401 errors
+        return String(val || "").replace(/[^\x21-\x7E]/g, "").replace(/["']/g, "").trim();
+      }
+
+      function maskPreview(val) {
+        const s = cleanCredential(val);
+        if (!s) return "未填入";
+        if (s.length <= 10) return `${s.slice(0, 3)}... (${s.length}字元)`;
+        return `${s.slice(0, 6)}...${s.slice(-4)} (${s.length}字元)`;
+      }
+
       function createDefaultState() {
         return {
           version: 1,
@@ -763,45 +766,57 @@
         try {
           const raw = localStorage.getItem(GRAMMAR_DATA_KEY);
           return raw ? normalizeState(JSON.parse(raw)) : createDefaultState();
-        } catch (e) {
+        } catch (_) {
           return createDefaultState();
         }
       }
 
       /**
-       * Automatically discovers GitHub Token, Gist ID, and Gemini API Key
-       * already saved by index.html on the same GitHub Pages origin!
+       * Automatically inherits GitHub Token, Gist ID & Gemini API Key saved by index.html
+       * on the same GitHub Pages origin, then overlays grammar-specific saved config.
        */
       function loadSharedConfig() {
         const cfg = {
           githubToken: "",
           gistId: "",
           geminiApiKey: "",
-          geminiModel: "gemini-3-flash-preview",
+          geminiModel: "gemini-3.5-flash-lite",
           autoSync: true,
           lastSyncAt: 0
         };
         try {
-          // 1. First scan any existing LexiForge vocab config in localStorage
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (!k || k === GRAMMAR_CFG_KEY || !/lexiforge/i.test(k)) continue;
+            if (!k || k === GRAMMAR_CFG_KEY) continue;
+            const rawVal = (localStorage.getItem(k) || "").trim();
+            if (!rawVal) continue;
+            if (!cfg.githubToken && /^(ghp_|github_pat_)/.test(rawVal)) {
+              cfg.githubToken = cleanCredential(rawVal);
+              continue;
+            }
+            if (!cfg.geminiApiKey && /^AIza/.test(rawVal)) {
+              cfg.geminiApiKey = cleanCredential(rawVal);
+              continue;
+            }
+            if (!rawVal.startsWith("{")) continue;
             try {
-              const obj = JSON.parse(localStorage.getItem(k) || "{}");
+              const obj = JSON.parse(rawVal);
               if (obj && typeof obj === "object") {
-                if (!cfg.githubToken && obj.githubToken) cfg.githubToken = String(obj.githubToken).trim();
-                if (!cfg.gistId && obj.gistId) cfg.gistId = String(obj.gistId).trim();
-                if (!cfg.geminiApiKey && obj.geminiApiKey) cfg.geminiApiKey = String(obj.geminiApiKey).trim();
+                const tok = obj.githubToken || obj.token || obj.ghToken || obj.gistToken;
+                const gid = obj.gistId || obj.gist_id;
+                const gkey = obj.geminiApiKey || obj.geminiKey || obj.apiKey;
+                if (!cfg.githubToken && tok) cfg.githubToken = cleanCredential(tok);
+                if (!cfg.gistId && gid) cfg.gistId = cleanCredential(gid);
+                if (!cfg.geminiApiKey && gkey) cfg.geminiApiKey = cleanCredential(gkey);
               }
             } catch (_) {}
           }
-          // 2. Overlay grammar-specific saved config if present
           const ownRaw = localStorage.getItem(GRAMMAR_CFG_KEY);
           if (ownRaw) {
             const own = JSON.parse(ownRaw);
-            if (own.githubToken) cfg.githubToken = own.githubToken;
-            if (own.gistId) cfg.gistId = own.gistId;
-            if (own.geminiApiKey) cfg.geminiApiKey = own.geminiApiKey;
+            if (own.githubToken) cfg.githubToken = cleanCredential(own.githubToken);
+            if (own.gistId) cfg.gistId = cleanCredential(own.gistId);
+            if (own.geminiApiKey) cfg.geminiApiKey = cleanCredential(own.geminiApiKey);
             if (own.geminiModel) cfg.geminiModel = own.geminiModel;
             if (typeof own.autoSync === "boolean") cfg.autoSync = own.autoSync;
             if (own.lastSyncAt) cfg.lastSyncAt = own.lastSyncAt;
@@ -890,21 +905,32 @@
         return m;
       }
 
+      async function parseGitHubError(res) {
+        try {
+          const j = await res.json();
+          if (j && j.message) return `HTTP ${res.status}: ${j.message}`;
+        } catch (_) {}
+        return `HTTP ${res.status}`;
+      }
+
       async function smartSyncGist(silent) {
-        if (!syncConfig.githubToken || !syncConfig.gistId) {
+        const cleanTok = cleanCredential(syncConfig.githubToken);
+        const cleanGid = cleanCredential(syncConfig.gistId);
+        if (!cleanTok || !cleanGid) {
           setSyncPill("idle", "本機模式");
           if (!silent) showToast("請先到「☁️ 雲端同步 & 設定」填入 GitHub Token 與 Gist ID。", "warning");
           return;
         }
         setSyncPill("syncing", "同步中...");
         try {
-          const getRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncConfig.gistId)}`, {
-            headers: {
-              "Authorization": `token ${syncConfig.githubToken}`,
-              "Accept": "application/vnd.github+json"
-            }
+          const authHeader = `Bearer ${cleanTok}`;
+          const getRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(cleanGid)}`, {
+            headers: { "Authorization": authHeader, "Accept": "application/vnd.github+json" }
           });
-          if (!getRes.ok) throw new Error(`讀取 Gist 失敗 (HTTP ${getRes.status})`);
+          if (!getRes.ok) {
+            const detail = await parseGitHubError(getRes);
+            throw new Error(detail);
+          }
           const gistObj = await getRes.json();
           const remoteFile = gistObj.files && gistObj.files[GIST_GRAMMAR_FILENAME];
 
@@ -915,10 +941,10 @@
           }
 
           // PATCH ONLY lexiforge-grammar-data.json — leaves vocab file 100% untouched!
-          const patchRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncConfig.gistId)}`, {
+          const patchRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(cleanGid)}`, {
             method: "PATCH",
             headers: {
-              "Authorization": `token ${syncConfig.githubToken}`,
+              "Authorization": authHeader,
               "Accept": "application/vnd.github+json",
               "Content-Type": "application/json"
             },
@@ -930,7 +956,10 @@
               }
             })
           });
-          if (!patchRes.ok) throw new Error(`寫入 Gist 失敗 (HTTP ${patchRes.status})`);
+          if (!patchRes.ok) {
+            const detail = await parseGitHubError(patchRes);
+            throw new Error(detail);
+          }
 
           appData = merged;
           saveLocalData(false);
@@ -941,12 +970,43 @@
           renderAll();
         } catch (err) {
           setSyncPill("error", "同步失敗");
-          if (!silent) showToast(`同步失敗：${err.message}`, "error");
+          if (!silent) showToast(`GitHub 同步失敗：${err.message}`, "error");
+        }
+      }
+
+      async function findExistingGistByToken() {
+        const cleanTok = cleanCredential(syncConfig.githubToken);
+        if (!cleanTok) {
+          showToast("請先貼上 GitHub Token 再按自動尋找。", "warning");
+          return;
+        }
+        setSyncPill("syncing", "搜尋 Gist...");
+        try {
+          const res = await fetch("https://api.github.com/gists?per_page=30", {
+            headers: { "Authorization": `Bearer ${cleanTok}`, "Accept": "application/vnd.github+json" }
+          });
+          if (!res.ok) throw new Error(await parseGitHubError(res));
+          const list = await res.json();
+          const hit = list.find((g) => g.files && (g.files[GIST_GRAMMAR_FILENAME] || Object.keys(g.files).some((fn) => /lexiforge/i.test(fn))))
+            || list.find((g) => /lexiforge/i.test(g.description || ""));
+          if (!hit) {
+            setSyncPill("idle", "未找到既有 Gist");
+            showToast("找不到名為 LexiForge 的既有 Gist，請直接按「建立新私密 Gist」。", "warning");
+            return;
+          }
+          syncConfig.gistId = hit.id;
+          saveConfig();
+          showToast(`🔎 已自動找到 Gist (${hit.id.slice(0, 8)}...)，正在同步...`, "success");
+          await smartSyncGist(false);
+        } catch (err) {
+          setSyncPill("error", "查詢失敗");
+          showToast(`尋找 Gist 失敗：${err.message}`, "error");
         }
       }
 
       async function createNewGistForGrammar() {
-        if (!syncConfig.githubToken) {
+        const cleanTok = cleanCredential(syncConfig.githubToken);
+        if (!cleanTok) {
           showToast("請先貼上具備 gist 權限的 GitHub Token。", "warning");
           return;
         }
@@ -955,7 +1015,7 @@
           const res = await fetch("https://api.github.com/gists", {
             method: "POST",
             headers: {
-              "Authorization": `token ${syncConfig.githubToken}`,
+              "Authorization": `Bearer ${cleanTok}`,
               "Accept": "application/vnd.github+json",
               "Content-Type": "application/json"
             },
@@ -969,18 +1029,126 @@
               }
             })
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(await parseGitHubError(res));
           const created = await res.json();
           syncConfig.gistId = created.id;
           syncConfig.lastSyncAt = Date.now();
           saveConfig();
           setSyncPill("ok", "已同步");
-          showToast("🚀 已建立私密 Gist 並完成首次文法進度上傳！", "success");
+          showToast("🚀 已建立私密 Gist 並完成首次上傳！", "success");
           renderAll();
         } catch (err) {
           setSyncPill("error", "建立失敗");
           showToast(`建立 Gist 失敗：${err.message}`, "error");
         }
+      }
+
+      /**
+       * Built-in 1-click connection diagnostics to immediately identify the exact source of HTTP 401
+       */
+      async function runConnectionDiagnostics() {
+        ui.diagLoading = true;
+        ui.diagResult = null;
+        renderAll();
+
+        const tok = cleanCredential(syncConfig.githubToken);
+        const gid = cleanCredential(syncConfig.gistId);
+        const gkey = cleanCredential(syncConfig.geminiApiKey);
+        const model = syncConfig.geminiModel || "gemini-3.5-flash-lite";
+        const report = [];
+
+        // 1. Check GitHub Token directly against /user
+        if (!tok) {
+          report.push({ ok: false, title: "1. GitHub Token", detail: "欄位為空（尚未填入）。" });
+        } else if (tok.startsWith("github_pat_")) {
+          report.push({ ok: false, title: "1. GitHub Token 類型警告", detail: "偵測到 Fine-grained Token (github_pat_)，GitHub Gist API 需要改用 Classic Token (ghp_ 開頭並勾選 gist 權限)。" });
+        } else {
+          try {
+            const uRes = await fetch("https://api.github.com/user", {
+              headers: { "Authorization": `Bearer ${tok}`, "Accept": "application/vnd.github+json" }
+            });
+            const scopes = uRes.headers.get("x-oauth-scopes") || "";
+            if (uRes.ok) {
+              const uJson = await uRes.json();
+              const hasGist = scopes.toLowerCase().includes("gist");
+              report.push({
+                ok: hasGist,
+                title: `1. GitHub Token 驗證成功（帳號：${uJson.login}）`,
+                detail: hasGist
+                  ? `權限正常（Scopes: ${scopes}），此 Token 完全有效！`
+                  : `Token 有效，但缺少 gist 勾選權限（目前權限：${scopes || "無"}），請重新產生並勾選 gist。`
+              });
+            } else {
+              const errMsg = await parseGitHubError(uRes);
+              report.push({
+                ok: false,
+                title: `1. GitHub Token 被拒絕（${errMsg}）`,
+                detail: uRes.status === 401
+                  ? "即使原本設為無期限，GitHub 若回傳 401 Bad credentials，代表：A) 該 Token 曾被誤貼進公開 Repo/Gist 已被 GitHub 自動撤銷；或 B) 貼上的字串缺字。請至 GitHub 重新產生一組 Classic Token (勾選 gist)。"
+                  : `伺服器回應：${errMsg}`
+              });
+            }
+          } catch (e) {
+            report.push({ ok: false, title: "1. GitHub 連線異常", detail: e.message });
+          }
+        }
+
+        // 2. Check Gist ID
+        if (!gid) {
+          report.push({ ok: false, title: "2. GitHub Gist ID", detail: "尚未填入 Gist ID（若上方 Token 正常，可點「🔎 自動尋找既有 Gist」或「🚀 建立新私密 Gist」）。" });
+        } else if (tok) {
+          try {
+            const gRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, {
+              headers: { "Authorization": `Bearer ${tok}`, "Accept": "application/vnd.github+json" }
+            });
+            if (gRes.ok) {
+              const gJson = await gRes.json();
+              const fnames = Object.keys(gJson.files || {}).join(", ");
+              report.push({ ok: true, title: "2. Gist 讀取正常", detail: `成功連上 Gist，內含檔案：${fnames || "(空)"}` });
+            } else {
+              const errMsg = await parseGitHubError(gRes);
+              report.push({ ok: false, title: `2. Gist 讀取失敗（${errMsg}）`, detail: "請確認 Gist ID 正確且屬於目前登入的 GitHub 帳號。" });
+            }
+          } catch (e) {
+            report.push({ ok: false, title: "2. Gist 連線異常", detail: e.message });
+          }
+        }
+
+        // 3. Check Gemini API Key
+        if (!gkey) {
+          report.push({
+            ok: false,
+            title: "3. Gemini API Key 未填入（按 AI 生成會跳 HTTP 401！）",
+            detail: "請貼上 AIza 開頭的 Google AI Studio 金鑰並按「儲存設定」。"
+          });
+        } else {
+          try {
+            const testUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(gkey)}`;
+            const aRes = await fetch(testUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: "Reply OK" }] }] })
+            });
+            if (aRes.ok) {
+              report.push({ ok: true, title: `3. Gemini API 連線正常（${model}）`, detail: "可隨時生成文法單元 4–100！" });
+            } else {
+              const txt = await aRes.text().catch(() => "");
+              report.push({
+                ok: false,
+                title: `3. Gemini API 失敗（HTTP ${aRes.status}）`,
+                detail: aRes.status === 404
+                  ? `模型 ${model} 不可用，請切換下拉選單模型。`
+                  : `伺服器回應：${txt.slice(0, 140)}`
+              });
+            }
+          } catch (e) {
+            report.push({ ok: false, title: "3. Gemini 連線異常", detail: e.message });
+          }
+        }
+
+        ui.diagLoading = false;
+        ui.diagResult = report;
+        renderAll();
       }
 
       function scheduleAutoSync() {
@@ -1121,11 +1289,14 @@
       }
 
       /* =========================================================================
-       * 6. GEMINI AI GENERATOR FOR UNITS 4–100 (WITH EXPONENTIAL BACKOFF)
+       * 6. GEMINI AI GENERATOR FOR UNITS 4–100
        * ========================================================================= */
       async function callGeminiJSON(promptText, systemText, schema) {
-        const apiKey = syncConfig.geminiApiKey || "";
-        const model = syncConfig.geminiModel || "gemini-3-flash-preview";
+        const apiKey = cleanCredential(syncConfig.geminiApiKey);
+        if (!apiKey) {
+          throw new Error("尚未填入 Gemini API Key（送出空金鑰會回傳 HTTP 401）。請到「☁️ 雲端同步 & 設定」貼上 AIza 開頭的金鑰！");
+        }
+        const model = syncConfig.geminiModel || "gemini-3.5-flash-lite";
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
         const payload = {
@@ -1147,7 +1318,17 @@
             });
             if (!res.ok) {
               const errText = await res.text().catch(() => "");
-              throw new Error(`HTTP ${res.status}${res.status === 404 ? "（請至「☁️ 雲端同步 & 設定」切換 Gemini 模型名稱）" : errText ? ` - ${errText.slice(0, 80)}` : ""}`);
+              let msg = `Gemini HTTP ${res.status}`;
+              if (res.status === 401 || res.status === 403) {
+                msg = `Gemini HTTP ${res.status}（Gemini API Key 無效或未填入，請至設定頁點「🧪 一鍵診斷」）`;
+              } else if (res.status === 404) {
+                msg = `Gemini HTTP 404（模型 ${model} 不可用，請至設定頁切換模型）`;
+              } else if (errText) {
+                msg += ` - ${errText.slice(0, 90)}`;
+              }
+              const e = new Error(msg);
+              e.noRetry = [400, 401, 403, 404].includes(res.status);
+              throw e;
             }
             const json = await res.json();
             const raw = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
@@ -1155,9 +1336,8 @@
             return JSON.parse(raw);
           } catch (err) {
             lastErr = err;
-            if (attempt < 3) {
-              await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
-            }
+            if (err && err.noRetry) break;
+            if (attempt < 3) await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
           }
         }
         throw lastErr || new Error("AI 連線失敗");
@@ -1284,13 +1464,15 @@ Generate ONE complete, high-precision Grammar Unit with:
         unitSubMode: "study", // 'study' | 'quiz'
         trackFilter: "all",
         statusFilter: "all",
-        rangePage: 0, // 0..3 (25 units per page)
+        rangePage: 0,
         searchQuery: "",
         cheatSearch: "",
         cheatTrack: "all",
         speechRate: 1.0,
         generatingUnitId: null,
         generationError: null,
+        diagLoading: false,
+        diagResult: null,
         quiz: {
           active: false, title: "", sourceUnitId: null, items: [],
           currentIndex: 0, answered: false, isCorrect: false, selectedOption: null,
@@ -1488,7 +1670,7 @@ Generate ONE complete, high-precision Grammar Unit with:
       }
 
       /* =========================================================================
-       * 8. UTILITIES (ESCAPE, SPEECH, CLIPBOARD, TOAST, EXPORT/IMPORT)
+       * 8. UTILITIES
        * ========================================================================= */
       function esc(str) {
         if (str === null || str === undefined) return "";
@@ -1525,7 +1707,7 @@ Generate ONE complete, high-precision Grammar Unit with:
           document.execCommand("copy");
           showToast("已複製到剪貼簿！", "success");
         } catch (_) {
-          showToast("複製失敗，請手動選取複製。", "warning");
+          showToast("複製失敗，請手動複製。", "warning");
         }
         document.body.removeChild(ta);
       }
@@ -1546,7 +1728,7 @@ Generate ONE complete, high-precision Grammar Unit with:
           el.style.opacity = "0";
           el.style.transition = "opacity 0.25s ease";
           setTimeout(() => el.remove(), 260);
-        }, 3200);
+        }, 3800);
       }
 
       function downloadFile(filename, content, mime) {
@@ -1728,7 +1910,7 @@ Generate ONE complete, high-precision Grammar Unit with:
                           <span class="font-bold text-teal-600">${pct}%</span>
                         </div>
                         <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"><div class="bg-teal-600 h-1.5 rounded-full" style="width:${pct}%"></div></div>
-                      ` : `<div class="text-[11px] text-slate-400 flex justify-between"><span>3 大公式＋6 題實戰測驗</span><span class="text-teal-600 font-bold">點此解鎖 →</span></div>`}
+                      ` : `<div class="text-[11px] text-slate-400 flex justify-between"><span>3 大公式＋6 題多元測驗</span><span class="text-teal-600 font-bold">點此解鎖 →</span></div>`}
                     </div>
                   </button>
                 `;
@@ -1738,22 +1920,22 @@ Generate ONE complete, high-precision Grammar Unit with:
         `;
       }
 
-      /* ---------------- VIEW 1B: INSIDE A GRAMMAR UNIT ---------------- */
+      /* ---------------- VIEW 1B: UNIT WORKSPACE ---------------- */
       function renderUnitWorkspace(unitId) {
         const meta = getUnitMeta(unitId);
         const t = TRACKS[meta.track];
         const unitObj = getUnitData(unitId);
 
-        const topBar = `
+        const header = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div class="flex items-center gap-2 flex-wrap">
-              <button id="backToMapBtn" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-xs sm:text-sm font-bold shadow-xs">← 返回文法地圖</button>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <button id="backToMapBtn" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-xs sm:text-sm font-bold shadow-xs">← 返回 100 文法地圖</button>
               <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${t.badgeClass}">Unit ${unitId} · ${t.shortName}</span>
             </div>
             ${unitObj ? `
               <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start sm:self-auto">
                 <button data-submode="study" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${ui.unitSubMode === "study" ? "bg-white text-teal-700 shadow-xs" : "text-slate-600"}">📘 文法精講 (${unitObj.points.length})</button>
-                <button data-submode="quiz" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${ui.unitSubMode === "quiz" ? "bg-white text-teal-700 shadow-xs" : "text-slate-600"}">🎯 多元實戰測驗 (${unitObj.quizzes.length})</button>
+                <button data-submode="quiz" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${ui.unitSubMode === "quiz" ? "bg-white text-teal-700 shadow-xs" : "text-slate-600"}">🎯 三重實戰測驗 (${unitObj.quizzes.length})</button>
               </div>
             ` : ""}
           </div>
@@ -1763,14 +1945,14 @@ Generate ONE complete, high-precision Grammar Unit with:
           const isGen = ui.generatingUnitId === unitId;
           return `
             <div class="max-w-xl mx-auto animate-fade">
-              ${topBar}
+              ${header}
               <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center space-y-5 shadow-sm">
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center text-3xl shadow-md">📐</div>
                 <div>
                   <p class="text-xs font-bold text-teal-600">${esc(meta.trackLabel)}</p>
                   <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">文法單元 ${unitId}：${esc(meta.title)}</h2>
                   <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                    點擊下方按鈕由 Gemini AI（<code>${esc(syncConfig.geminiModel)}</code>）即時建構本單元 <strong>3 大核心公式、常見誤寫對比 (❌ vs ✅)、速記口訣與 6 題多元測驗（填空選擇＋病句抓錯＋句型重組）</strong>，並自動同步至 GitHub Gist。
+                    點擊下方按鈕由 Gemini AI（<code>${esc(syncConfig.geminiModel)}</code>）即時生成 <strong>3 大核心文法公式、常見地雷對比 (❌ vs ✅)、速記口訣與 6 題多元實戰測驗（填空選擇＋病句抓錯＋句型重組）</strong>，並自動同步至 GitHub Gist。
                   </p>
                 </div>
                 ${ui.generationError ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(ui.generationError)}</div>` : ""}
@@ -1780,9 +1962,12 @@ Generate ONE complete, high-precision Grammar Unit with:
                     <p class="text-sm font-bold text-teal-700">✨ 正在建構文法單元 ${unitId} 的公式、地雷對比與 3 種實戰題型...</p>
                   </div>
                 ` : `
-                  <button id="btnGenUnit" data-gen-unit="${unitId}" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold text-sm shadow-md transition-all">
-                    ✨ AI 即時生成本文法單元講義與測驗
-                  </button>
+                  <div class="space-y-2.5">
+                    <button id="btnGenUnit" data-gen-unit="${unitId}" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold text-sm shadow-md transition-all">
+                      ✨ AI 即時生成本文法單元講義與測驗
+                    </button>
+                    ${!syncConfig.geminiApiKey ? `<button id="goSettingsForKeyBtn" class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">⚠️ 尚未填入 Gemini API Key，點此前往設定</button>` : ""}
+                  </div>
                 `}
               </div>
             </div>
@@ -1791,7 +1976,7 @@ Generate ONE complete, high-precision Grammar Unit with:
 
         return `
           <div class="space-y-4 animate-fade">
-            ${topBar}
+            ${header}
             <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h2 class="text-base sm:text-xl font-extrabold text-slate-900">文法單元 ${unitId}：${esc(unitObj.title)}</h2>
@@ -1802,12 +1987,12 @@ Generate ONE complete, high-precision Grammar Unit with:
                 ${unitId < 100 ? `<button data-open-unit="${unitId + 1}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">下一單元 →</button>` : ""}
               </div>
             </div>
-            ${ui.unitSubMode === "study" ? renderStudyView(unitObj) : renderQuizPanel(unitObj)}
+            ${ui.unitSubMode === "study" ? renderStudyCards(unitObj) : renderQuizLauncherOrActive(unitObj)}
           </div>
         `;
       }
 
-      function renderStudyView(unitObj) {
+      function renderStudyCards(unitObj) {
         return `
           <div class="space-y-4">
             ${unitObj.points.map((p, idx) => {
@@ -1869,7 +2054,7 @@ Generate ONE complete, high-precision Grammar Unit with:
               `;
             }).join("")}
 
-            <div class="bg-gradient-to-r from-teal-600 to-emerald-600 rounded-2xl p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div class="bg-gradient-to-r from-teal-600 to-indigo-600 rounded-2xl p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
               <div>
                 <h4 class="font-extrabold text-base">讀完本單元 ${unitObj.points.length} 個核心重點了嗎？</h4>
                 <p class="text-xs text-teal-50 mt-0.5">立刻透過「填空選擇＋病句抓錯＋句型重組」3 種題型檢測吸收度！</p>
@@ -1882,8 +2067,10 @@ Generate ONE complete, high-precision Grammar Unit with:
         `;
       }
 
-      function renderQuizPanel(unitObj) {
-        if (ui.quiz.active && ui.quiz.sourceUnitId === unitObj.unitId) return renderActiveQuizCard();
+      function renderQuizLauncherOrActive(unitObj) {
+        if (ui.quiz.active && ui.quiz.sourceUnitId === unitObj.unitId) {
+          return renderActiveQuizCard();
+        }
         const mcqCnt = unitObj.quizzes.filter((q) => q.type === "mcq").length;
         const errCnt = unitObj.quizzes.filter((q) => q.type === "error").length;
         const bldCnt = unitObj.quizzes.filter((q) => q.type === "builder").length;
@@ -1893,7 +2080,7 @@ Generate ONE complete, high-precision Grammar Unit with:
             <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-2xl">🎯</div>
             <div>
               <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">文法單元 ${unitObj.unitId} 三重實戰測驗</h3>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1.5">結合被動辨識與主動造句！答錯自動收錄至「錯題強化本」並更新 SM-2 排程。</p>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1.5">結合被動辨識與主動造句！答錯自動收錄至「🔥 錯題強化」並更新 SM-2 複習排程。</p>
             </div>
             <div class="grid grid-cols-3 gap-2 text-xs font-bold">
               <div class="p-3 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-100">🎯 填空選擇<div class="text-lg font-extrabold mt-0.5">${mcqCnt} 題</div></div>
@@ -1901,7 +2088,7 @@ Generate ONE complete, high-precision Grammar Unit with:
               <div class="p-3 rounded-2xl bg-teal-50 text-teal-800 border border-teal-100">🧩 句型重組<div class="text-lg font-extrabold mt-0.5">${bldCnt} 題</div></div>
             </div>
             <button data-start-quiz="${unitObj.unitId}" data-qtype="all" class="px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-sm">🚀 開始完整綜合測驗 (${unitObj.quizzes.length} 題)</button>
-            <div class="flex flex-wrap justify-center gap-2">
+            <div class="flex flex-wrap justify-center gap-2 pt-1">
               ${mcqCnt ? `<button data-start-quiz="${unitObj.unitId}" data-qtype="mcq" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 text-xs font-bold">只練填空 (${mcqCnt})</button>` : ""}
               ${errCnt ? `<button data-start-quiz="${unitObj.unitId}" data-qtype="error" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 text-xs font-bold">只練抓錯 (${errCnt})</button>` : ""}
               ${bldCnt ? `<button data-start-quiz="${unitObj.unitId}" data-qtype="builder" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 text-xs font-bold">只練重組 (${bldCnt})</button>` : ""}
@@ -1911,22 +2098,22 @@ Generate ONE complete, high-precision Grammar Unit with:
       }
 
       function renderActiveQuizCard() {
-        const gq = ui.quiz;
-        if (gq.finished) {
-          const total = gq.items.length;
-          const pct = total ? Math.round((gq.correctCount / total) * 100) : 0;
+        const qz = ui.quiz;
+        if (qz.finished) {
+          const total = qz.items.length;
+          const pct = total ? Math.round((qz.correctCount / total) * 100) : 0;
           return `
             <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 max-w-2xl mx-auto space-y-5 shadow-sm animate-fade">
               <div class="text-center space-y-1.5">
-                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${pct >= 80 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">測驗完成 · ${esc(gq.title)}</span>
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${pct >= 80 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">文法測驗完成 · ${esc(qz.title)}</span>
                 <h3 class="text-3xl font-extrabold text-slate-900">${pct}% 正確率</h3>
-                <p class="text-xs sm:text-sm text-slate-600">答對 ${gq.correctCount} / ${total} 題 · 已更新 SM-2 排程並自動同步</p>
+                <p class="text-xs sm:text-sm text-slate-600">答對 ${qz.correctCount} / ${total} 題 · 已更新文法 SM-2 排程並同步</p>
               </div>
-              ${gq.wrongQuizIds.length === 0
-                ? `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center text-emerald-800 font-bold text-sm">🏆 滿分通關！文法結構完全掌握！</div>`
-                : `<div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-center text-rose-800 font-bold text-xs sm:text-sm">本輪有 ${gq.wrongQuizIds.length} 題答錯，已自動收錄至「🔥 錯題強化」。</div>`}
+              ${qz.wrongQuizIds.length === 0
+                ? `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center text-emerald-800 font-bold text-sm">🏆 滿分通關！本單元文法完全掌握！</div>`
+                : `<div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-center text-rose-800 font-bold text-xs sm:text-sm">本輪有 ${qz.wrongQuizIds.length} 題答錯，已自動加入「🔥 錯題強化」。</div>`}
               <div class="flex flex-wrap justify-center gap-2.5">
-                ${gq.wrongQuizIds.length ? `<button id="retryWrongQuizBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">🔥 重測錯題 (${gq.wrongQuizIds.length})</button>` : ""}
+                ${qz.wrongQuizIds.length ? `<button id="retryWrongQuizBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">🔥 重測錯題 (${qz.wrongQuizIds.length})</button>` : ""}
                 <button id="restartQuizBtn" class="px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm">🔄 再考一次</button>
                 <button id="exitQuizBtn" class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-sm">返回精講</button>
               </div>
@@ -1934,10 +2121,10 @@ Generate ONE complete, high-precision Grammar Unit with:
           `;
         }
 
-        const item = gq.items[gq.currentIndex];
-        const answered = gq.answered;
-        const isCorrect = gq.isCorrect;
-        const pct = Math.round(((gq.currentIndex + (answered ? 1 : 0)) / gq.items.length) * 100);
+        const item = qz.items[qz.currentIndex];
+        const answered = qz.answered;
+        const isCorrect = qz.isCorrect;
+        const pct = Math.round(((qz.currentIndex + (answered ? 1 : 0)) / qz.items.length) * 100);
         const badges = {
           mcq: { text: "🎯 實戰填空選擇", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
           error: { text: "🔍 病句抓錯（點選錯誤處）", cls: "bg-rose-50 text-rose-700 border-rose-200" },
@@ -1964,7 +2151,7 @@ Generate ONE complete, high-precision Grammar Unit with:
                 let cls = "bg-white border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-800";
                 if (answered) {
                   if (idx === item.answerIndex) cls = "bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-200";
-                  else if (idx === gq.selectedOption) cls = "bg-rose-50 border-rose-500 text-rose-950 ring-2 ring-rose-200";
+                  else if (idx === qz.selectedOption) cls = "bg-rose-50 border-rose-500 text-rose-950 ring-2 ring-rose-200";
                   else cls = "bg-slate-50 border-slate-200 text-slate-600";
                 }
                 const note = (item.optionNotes && item.optionNotes[idx]) || "";
@@ -1976,7 +2163,7 @@ Generate ONE complete, high-precision Grammar Unit with:
                         <span>${esc(opt)}</span>
                       </span>
                       ${answered && idx === item.answerIndex ? '<span class="text-emerald-600 font-extrabold">✓</span>' : ""}
-                      ${answered && idx === gq.selectedOption && idx !== item.answerIndex ? '<span class="text-rose-600 font-extrabold">✗</span>' : ""}
+                      ${answered && idx === qz.selectedOption && idx !== item.answerIndex ? '<span class="text-rose-600 font-extrabold">✗</span>' : ""}
                     </div>
                     ${answered && note ? `<div class="mt-1.5 pl-8 text-xs font-medium ${idx === item.answerIndex ? "text-emerald-800" : "text-slate-500"}">${esc(note)}</div>` : ""}
                   </button>
@@ -1992,7 +2179,7 @@ Generate ONE complete, high-precision Grammar Unit with:
                 let segCls = "bg-white border-b-2 border-indigo-400 text-indigo-950 hover:bg-indigo-100 cursor-pointer";
                 if (answered) {
                   if (idx === item.answerIndex) segCls = "bg-emerald-100 border-b-2 border-emerald-600 text-emerald-950 ring-2 ring-emerald-300";
-                  else if (idx === gq.selectedOption) segCls = "bg-rose-100 border-b-2 border-rose-600 text-rose-950 ring-2 ring-rose-300";
+                  else if (idx === qz.selectedOption) segCls = "bg-rose-100 border-b-2 border-rose-600 text-rose-950 ring-2 ring-rose-300";
                   else segCls = "bg-white/60 border-b border-slate-300 text-slate-500";
                 }
                 return `${esc(seg.pre)}<button type="button" data-quiz-err="${idx}" ${answered ? "disabled" : ""} class="inline-flex items-baseline gap-1 px-2 py-0.5 mx-0.5 rounded-lg font-bold transition-all ${segCls}"><span class="text-[11px] font-extrabold opacity-75">(${esc(seg.label)})</span><span>${esc(seg.text)}</span></button>`;
@@ -2010,30 +2197,30 @@ Generate ONE complete, high-precision Grammar Unit with:
             <div class="space-y-3">
               <div class="px-4 py-3 rounded-2xl bg-teal-50 border border-teal-200 text-xs sm:text-sm font-bold text-teal-950">${esc(item.promptZh)}</div>
               <div class="min-h-[76px] p-3.5 rounded-2xl border-2 border-dashed ${answered ? (isCorrect ? "border-emerald-400 bg-emerald-50/50" : "border-rose-400 bg-rose-50/50") : "border-slate-300 bg-slate-50"} flex flex-wrap gap-2 items-center">
-                ${gq.builderSelected.length === 0
+                ${qz.builderSelected.length === 0
                   ? `<span class="text-xs text-slate-400 font-semibold">請依序點擊下方英文片段組合出完整句子...</span>`
-                  : gq.builderSelected.map((tok) => `
-                    <button type="button" data-unpick-tok="${tok.idx}" ${answered ? "disabled" : ""} class="px-3 py-1.5 rounded-xl bg-teal-600 text-white font-bold text-xs sm:text-sm shadow-xs hover:bg-teal-700">${esc(tok.text)}</button>
+                  : qz.builderSelected.map((tok) => `
+                    <button type="button" data-unpick-tok="${tok.idx}" ${answered ? "disabled" : ""} class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-xs sm:text-sm shadow-xs hover:bg-indigo-700">${esc(tok.text)}</button>
                   `).join("")}
               </div>
               ${!answered ? `
                 <div class="flex flex-wrap gap-2 pt-1">
-                  ${gq.builderPool.map((tok) => `
+                  ${qz.builderPool.map((tok) => `
                     <button type="button" data-pick-tok="${tok.idx}" class="px-3 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-800 font-bold text-xs sm:text-sm shadow-xs transition-all">${esc(tok.text)}</button>
                   `).join("")}
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
                   <div class="flex gap-2">
-                    <button type="button" id="btnBuilderHint" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">💡 提示下一段</button>
+                    <button type="button" id="btnBuilderHint" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">💡 提示下一個片段</button>
                     <button type="button" id="btnBuilderClear" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">↺ 清空重排</button>
                   </div>
-                  <button type="button" id="btnBuilderSubmit" ${gq.builderPool.length > 0 ? "disabled" : ""} class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm shadow-sm disabled:opacity-40">✓ 檢查語序</button>
+                  <button type="button" id="btnBuilderSubmit" ${qz.builderPool.length > 0 ? "disabled" : ""} class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm shadow-sm disabled:opacity-40">✓ 檢查語序</button>
                 </div>
               ` : `
                 <div class="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1 animate-fade">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold text-emerald-700">✅ 標準解答句型</span>
-                    <button data-speak="${esc(item.answerSentence)}" class="text-xs font-bold text-teal-700">🔊 朗讀</button>
+                    <button data-speak="${esc(item.answerSentence)}" class="text-xs font-bold text-indigo-600">🔊 朗讀</button>
                   </div>
                   <p class="text-sm sm:text-base font-extrabold text-emerald-950">${esc(item.answerSentence)}</p>
                 </div>
@@ -2045,9 +2232,9 @@ Generate ONE complete, high-precision Grammar Unit with:
         return `
           <div class="max-w-2xl mx-auto space-y-4 animate-fade">
             <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
-              <span class="text-xs font-bold text-slate-600">第 ${gq.currentIndex + 1} / ${gq.items.length} 題</span>
+              <span class="text-xs font-bold text-slate-600">第 ${qz.currentIndex + 1} / ${qz.items.length} 題</span>
               <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-teal-600 h-2 rounded-full transition-all" style="width:${pct}%"></div></div>
-              <span class="text-xs font-bold text-emerald-600">答對 ${gq.correctCount}</span>
+              <span class="text-xs font-bold text-emerald-600">答對 ${qz.correctCount}</span>
             </div>
 
             <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
@@ -2055,19 +2242,17 @@ Generate ONE complete, high-precision Grammar Unit with:
                 <span class="px-2.5 py-0.5 rounded-lg border text-xs font-extrabold ${badge.cls}">${badge.text}</span>
                 ${linkedPoint ? `<span class="text-xs font-semibold text-slate-500 truncate max-w-[260px]">考點：${esc(linkedPoint.title)}</span>` : ""}
               </div>
-
               ${bodyHtml}
-
               ${answered ? `
                 <div class="rounded-2xl p-4 border space-y-2 animate-fade ${isCorrect ? "bg-emerald-50/70 border-emerald-200" : "bg-rose-50/70 border-rose-200"}">
                   <div class="font-extrabold text-sm ${isCorrect ? "text-emerald-800" : "text-rose-800"}">
-                    ${isCorrect ? "✅ 答對了！（+12 XP · SM-2 排程已推進）" : "❌ 答錯了（已自動收錄至錯題強化本）"}
+                    ${isCorrect ? "✅ 答對了！（+12 XP · 文法 SRS 已推進）" : "❌ 答錯了（已收錄至錯題強化本）"}
                   </div>
                   <p class="text-xs sm:text-sm text-slate-800 leading-relaxed"><strong>解析：</strong>${esc(item.explanation)}</p>
-                  ${linkedPoint && linkedPoint.formula ? `<div class="text-xs font-mono font-bold text-teal-900 bg-teal-50 rounded-xl px-3 py-2 border border-teal-200">📐 公式：${esc(linkedPoint.formula)}</div>` : ""}
+                  ${linkedPoint && linkedPoint.formula ? `<div class="text-xs font-mono font-bold text-indigo-900 bg-indigo-50 rounded-xl px-3 py-2 border border-indigo-100">📐 公式：${esc(linkedPoint.formula)}</div>` : ""}
                 </div>
                 <div class="flex justify-end">
-                  <button id="quizNextBtn" class="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm">${gq.currentIndex + 1 < gq.items.length ? "下一題 →" : "查看成績報告 →"}</button>
+                  <button id="quizNextBtn" class="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm">${qz.currentIndex + 1 < qz.items.length ? "下一題 →" : "查看成績報告 →"}</button>
                 </div>
               ` : ""}
             </div>
@@ -2075,7 +2260,7 @@ Generate ONE complete, high-precision Grammar Unit with:
         `;
       }
 
-      /* ---------------- VIEW 2: ACTIVE-RECALL GRAMMAR SRS ---------------- */
+      /* ---------------- VIEW 2: SRS ACTIVE RECALL ---------------- */
       function renderSRSTab(stats) {
         if (ui.srsSession.queue.length === 0 && ui.srsSession.reviewedThisSession === 0) {
           ui.srsSession.queue = getDuePoints();
@@ -2087,21 +2272,21 @@ Generate ONE complete, high-precision Grammar Unit with:
           <div class="max-w-3xl mx-auto space-y-4 animate-fade">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📐 文法主動糾錯 SM-2 複習引擎</h2>
-                <p class="text-xs sm:text-sm text-slate-500">先看「常見錯誤例句」自己抓錯並回想核心公式，再翻牌核對並排程下次複習天數！</p>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">⏱️ 主動糾錯式文法 SM-2 複習</h2>
+                <p class="text-xs sm:text-sm text-slate-500">先看「常見錯誤例句」自己抓錯並回想核心公式，再依熟悉度動態拉長複習間隔。</p>
               </div>
               <div class="flex gap-2 shrink-0">
                 <button id="srsDueBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${!sess.practiceAllMode ? "bg-teal-600 text-white border-teal-600" : "bg-white text-slate-700 border-slate-200"}">今日待複習 (${stats.dueCount})</button>
-                <button id="srsAllBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${sess.practiceAllMode ? "bg-teal-600 text-white border-teal-600" : "bg-white text-slate-700 border-slate-200"}">自由加練 (${stats.unlockedPoints})</button>
+                <button id="srsAllBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${sess.practiceAllMode ? "bg-teal-600 text-white border-teal-600" : "bg-white text-slate-700 border-slate-200"}">加練全部 (${stats.unlockedPoints})</button>
               </div>
             </div>
 
             ${!p ? `
-              <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4">
+              <div class="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 text-center space-y-4 shadow-sm">
                 <div class="text-4xl">🏆</div>
-                <h3 class="text-xl font-extrabold text-slate-900">今日文法複習已全部清空！</h3>
-                <p class="text-sm text-slate-600">本次已完成 ${sess.reviewedThisSession} 個核心文法重點，SM-2 記憶曲線已同步更新。</p>
-                <button id="srsAllBtn2" class="px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm">加練所有已解鎖文法重點</button>
+                <h3 class="text-xl font-extrabold text-slate-900">今日文法複習排程已全部清空！</h3>
+                <p class="text-sm text-slate-600">本次已完成 <strong>${sess.reviewedThisSession}</strong> 個核心文法點複習，SM-2 排程已自動儲存。</p>
+                <button id="srsAllBtn2" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">提前加練全部已解鎖文法點</button>
               </div>
             ` : (() => {
               const rec = getSRS(p.id);
@@ -2119,7 +2304,7 @@ Generate ONE complete, high-precision Grammar Unit with:
 
                     ${p.pitfallWrong ? `
                       <div class="rounded-2xl bg-rose-50/80 border border-rose-200 p-4 space-y-1.5">
-                        <div class="text-xs font-extrabold text-rose-700">🔍 主動回憶挑戰：請問這句哪裡寫錯了？正確公式是什麼？</div>
+                        <div class="text-xs font-extrabold text-rose-700">🔍 主動回憶挑戰：請問下面這句哪裡錯了？該怎麼修正？</div>
                         <p class="text-sm sm:text-base font-bold text-rose-950">❌ ${esc(p.pitfallWrong)}</p>
                       </div>
                     ` : ""}
@@ -2135,7 +2320,7 @@ Generate ONE complete, high-precision Grammar Unit with:
                           <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1">
                             <div class="text-xs font-extrabold text-emerald-700">✅ 正確道地寫法</div>
                             <p class="text-sm sm:text-base font-bold text-emerald-950">${esc(p.pitfallRight)}</p>
-                            <p class="text-xs text-emerald-900/90 mt-1">${esc(p.pitfallWhy)}</p>
+                            <p class="text-xs text-emerald-900 mt-1">${esc(p.pitfallWhy)}</p>
                           </div>
                         ` : ""}
                         <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${esc(p.explanation)}</p>
@@ -2149,10 +2334,10 @@ Generate ONE complete, high-precision Grammar Unit with:
                           <p class="text-slate-600">${esc(p.exampleZh)}</p>
                         </div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                          <button data-srs-rate="1" class="p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-center"><div class="font-extrabold text-sm">重來 Again</div><div class="text-[11px]">${formatIntervalLabel(rec, 1)}</div></button>
-                          <button data-srs-rate="3" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-center"><div class="font-extrabold text-sm">困難 Hard</div><div class="text-[11px]">${formatIntervalLabel(rec, 3)}</div></button>
-                          <button data-srs-rate="4" class="p-3 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-center"><div class="font-extrabold text-sm">良好 Good</div><div class="text-[11px]">${formatIntervalLabel(rec, 4)}</div></button>
-                          <button data-srs-rate="5" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-center"><div class="font-extrabold text-sm">簡單 Easy</div><div class="text-[11px]">${formatIntervalLabel(rec, 5)}</div></button>
+                          <button data-srs-rate="1" class="p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-center"><div class="font-extrabold text-sm">重來</div><div class="text-[11px]">${formatIntervalLabel(rec, 1)}</div></button>
+                          <button data-srs-rate="3" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-center"><div class="font-extrabold text-sm">困難</div><div class="text-[11px]">${formatIntervalLabel(rec, 3)}</div></button>
+                          <button data-srs-rate="4" class="p-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 text-center"><div class="font-extrabold text-sm">良好</div><div class="text-[11px]">${formatIntervalLabel(rec, 4)}</div></button>
+                          <button data-srs-rate="5" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-center"><div class="font-extrabold text-sm">簡單</div><div class="text-[11px]">${formatIntervalLabel(rec, 5)}</div></button>
                         </div>
                       </div>
                     `}
@@ -2164,34 +2349,31 @@ Generate ONE complete, high-precision Grammar Unit with:
         `;
       }
 
-      /* ---------------- VIEW 3: GRAMMAR FORMULA CHEAT SHEET ---------------- */
+      /* ---------------- VIEW 3: CHEAT SHEET ---------------- */
       function renderCheatSheetTab() {
         const all = getAllLoadedPoints();
         const q = ui.cheatSearch.trim().toLowerCase();
         const list = all.filter((p) => {
           if (ui.cheatTrack !== "all" && p.track !== ui.cheatTrack) return false;
-          if (!q) return true;
-          return (
-            p.title.toLowerCase().includes(q) ||
-            p.formula.toLowerCase().includes(q) ||
-            p.explanation.toLowerCase().includes(q) ||
-            p.memoryTip.toLowerCase().includes(q)
-          );
+          if (q) {
+            return p.title.toLowerCase().includes(q) || p.formula.toLowerCase().includes(q) || p.explanation.toLowerCase().includes(q) || p.memoryTip.toLowerCase().includes(q);
+          }
+          return true;
         });
 
         return `
           <div class="space-y-4 animate-fade">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3 shadow-xs">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                  <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📑 考前速查公式與避坑總表</h2>
-                  <p class="text-xs sm:text-sm text-slate-500">彙整所有已解鎖單元的核心公式、❌ 誤寫 vs. ✅ 正解與速記口訣，考前 5 分鐘快速掃描。</p>
+                  <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📑 考前 10 秒速查公式表</h2>
+                  <p class="text-xs sm:text-sm text-slate-500">彙整所有已解鎖單元的公式、地雷對比與速記口訣（目前共 ${all.length} 條）。</p>
                 </div>
-                <input id="cheatSearchInput" type="text" value="${esc(ui.cheatSearch)}" placeholder="搜尋公式、關鍵字（如 Should / had）..." class="sm:w-64 px-3 py-1.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+                <input id="cheatSearchInput" type="text" value="${esc(ui.cheatSearch)}" placeholder="搜尋公式、關鍵字（如 Should、by the time）..." class="w-full md:w-72 px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
               </div>
               <div class="flex flex-wrap gap-1.5">
-                ${[["all", "全部"], ["core", "核心句構"], ["toeic", "TOEIC"], ["toefl", "TOEFL"], ["ielts", "IELTS"]].map(([k, lbl]) => `
-                  <button data-cheat-track="${k}" class="px-3 py-1 rounded-lg text-xs font-bold ${ui.cheatTrack === k ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}">${lbl}</button>
+                ${[["all", "全部"], ["core", "核心句構"], ["toeic", "TOEIC"], ["toefl", "TOEFL"], ["ielts", "IELTS"]].map(([k, l]) => `
+                  <button data-cheat-track="${k}" class="px-3 py-1 rounded-lg text-xs font-bold ${ui.cheatTrack === k ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}">${l}</button>
                 `).join("")}
               </div>
             </div>
@@ -2199,15 +2381,15 @@ Generate ONE complete, high-precision Grammar Unit with:
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               ${list.map((p) => `
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-xs">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-bold">Unit ${p.unitId} · ${esc(p.examTag)}</span>
-                    <button data-open-unit="${p.unitId}" class="text-xs font-bold text-teal-700 hover:underline">前往單元 →</button>
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 text-[11px] font-bold">Unit ${p.unitId}</span>
+                      <h4 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">${esc(p.title)}</h4>
+                    </div>
+                    <button data-open-unit="${p.unitId}" class="text-xs font-bold text-teal-700 hover:underline shrink-0">前往單元 →</button>
                   </div>
-                  <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">${esc(p.title)}</h3>
                   <div class="px-3 py-2 rounded-xl bg-slate-900 text-teal-200 font-mono text-xs font-bold">${esc(p.formula)}</div>
-                  ${p.pitfallWrong ? `<div class="text-xs text-rose-700">❌ ${esc(p.pitfallWrong)}</div>` : ""}
-                  ${p.pitfallRight ? `<div class="text-xs text-emerald-700 font-semibold">✅ ${esc(p.pitfallRight)}</div>` : ""}
-                  ${p.memoryTip ? `<div class="text-xs text-amber-900 bg-amber-50 rounded-lg px-2.5 py-1.5 border border-amber-100">💡 ${esc(p.memoryTip)}</div>` : ""}
+                  ${p.memoryTip ? `<p class="text-xs text-amber-950 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-semibold">💡 ${esc(p.memoryTip)}</p>` : ""}
                 </div>
               `).join("")}
             </div>
@@ -2215,7 +2397,7 @@ Generate ONE complete, high-precision Grammar Unit with:
         `;
       }
 
-      /* ---------------- VIEW 4: GRAMMAR MISTAKE NOTEBOOK ---------------- */
+      /* ---------------- VIEW 4: MISTAKE NOTEBOOK ---------------- */
       function renderMistakesTab() {
         if (ui.quiz.active && ui.quiz.sourceUnitId === "mistakes") {
           return `
@@ -2237,13 +2419,12 @@ Generate ONE complete, high-precision Grammar Unit with:
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">🔥 文法錯題強化本</h2>
-                <p class="text-xs sm:text-sm text-slate-500">記錄你在填空選擇、病句抓錯與句型重組答錯的題目，集中消滅文法盲點。</p>
+                <p class="text-xs sm:text-sm text-slate-500">自動收集你在填空、抓錯與句型重組中答錯的考點，集中重測直到完全消滅。</p>
               </div>
               ${entries.length ? `<button id="startMistakeQuizBtn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm">🎯 重測全部文法錯題 (${entries.length} 題)</button>` : ""}
             </div>
-
             ${!entries.length ? `
-              <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center text-sm text-slate-500">✨ 目前沒有任何文法錯題紀錄！去挑戰 100 文法單元吧！</div>
+              <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center text-sm text-slate-500">✨ 目前沒有任何錯題紀錄！去挑戰單元 1–3 的三重測驗吧！</div>
             ` : `
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 ${entries.map(({ q, m }) => {
@@ -2270,38 +2451,69 @@ Generate ONE complete, high-precision Grammar Unit with:
         `;
       }
 
-      /* ---------------- VIEW 5: CLOUD SYNC, GEMINI MODEL & BACKUP ---------------- */
+      /* ---------------- VIEW 5: CLOUD SYNC, DIAGNOSTICS & SETTINGS ---------------- */
       function renderSyncTab(stats) {
-        const lastSyncStr = syncConfig.lastSyncAt ? new Date(syncConfig.lastSyncAt).toLocaleString() : "尚未同步";
+        const lastSyncStr = syncConfig.lastSyncAt ? new Date(syncConfig.lastSyncAt).toLocaleString("zh-TW") : "尚未同步";
         return `
           <div class="max-w-4xl mx-auto space-y-5 animate-fade">
-            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs sm:text-sm text-emerald-950 space-y-1">
-              <div class="font-extrabold">🛡️ 安全雙頁共用設計（絕不覆蓋單字進度）</div>
-              <p>本文法系統與你的單字系統（<code>index.html</code>）共用同一個 GitHub Gist 與 Token，但文法進度會獨立儲存在 Gist 內的 <code>${GIST_GRAMMAR_FILENAME}</code> 檔案中，100% 不會影響你原本的單字進度！</p>
+            <!-- Connection Diagnostics Banner -->
+            <div class="bg-white rounded-3xl border border-teal-200 p-5 space-y-3 shadow-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900">🩺 HTTP 401 / 連線一鍵診斷工具</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">不確定 401 是 GitHub Token 被撤銷、權限不足還是 Gemini API Key 未填？按一下立刻測出真實回應。</p>
+                </div>
+                <button id="btnRunDiag" ${ui.diagLoading ? "disabled" : ""} class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm shrink-0 shadow-xs disabled:opacity-50">
+                  ${ui.diagLoading ? "🔄 正在檢測三項連線..." : "🧪 一鍵診斷 Token 與 API 連線"}
+                </button>
+              </div>
+              ${Array.isArray(ui.diagResult) ? `
+                <div class="space-y-2 pt-2 border-t border-slate-100 animate-fade">
+                  ${ui.diagResult.map((r) => `
+                    <div class="p-3 rounded-2xl border text-xs ${r.ok ? "bg-emerald-50 border-emerald-200 text-emerald-950" : "bg-rose-50 border-rose-200 text-rose-950"}">
+                      <div class="font-extrabold">${r.ok ? "✅" : "❌"} ${esc(r.title)}</div>
+                      <div class="mt-0.5 opacity-90 leading-relaxed">${esc(r.detail)}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : ""}
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- GitHub Gist & Gemini Settings -->
-              <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3.5">
-                <h3 class="text-base font-extrabold text-slate-900">☁️ GitHub Gist 同步與 Gemini AI 設定</h3>
+              <!-- Sync & AI Credentials -->
+              <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3.5 shadow-xs">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">☁️ GitHub Gist 與 Gemini API 設定</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">文法進度獨立存為 <code>${GIST_GRAMMAR_FILENAME}</code>，與單字系統共用同一個 Gist 絕不互相覆蓋。</p>
+                </div>
+
                 <div class="space-y-2.5 text-xs">
                   <div>
-                    <label class="font-bold text-slate-700 block mb-1">GitHub Personal Access Token（僅需 gist 權限）</label>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="font-bold text-slate-700">GitHub Classic Token（ghp_ 開頭，勾選 gist）</label>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${syncConfig.githubToken ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${esc(maskPreview(syncConfig.githubToken))}</span>
+                    </div>
                     <input id="inpToken" type="password" value="${esc(syncConfig.githubToken)}" placeholder="ghp_xxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
                   </div>
                   <div>
-                    <label class="font-bold text-slate-700 block mb-1">GitHub Gist ID（可直接沿用單字系統的同一個 Gist ID）</label>
-                    <input id="inpGistId" type="text" value="${esc(syncConfig.gistId)}" placeholder="貼上既有 Gist ID，或留空按下方建立新 Gist" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="font-bold text-slate-700">GitHub Gist ID（可直接沿用單字系統的 Gist ID）</label>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${syncConfig.gistId ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${esc(maskPreview(syncConfig.gistId))}</span>
+                    </div>
+                    <input id="inpGistId" type="text" value="${esc(syncConfig.gistId)}" placeholder="貼上既有 Gist ID，或按下方自動尋找" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
                   </div>
                   <div>
-                    <label class="font-bold text-slate-700 block mb-1">Gemini API Key（用於生成單元 4–100）</label>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="font-bold text-slate-700">Gemini API Key（AIza 開頭，用於單元 4–100）</label>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${syncConfig.geminiApiKey ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">${syncConfig.geminiApiKey ? esc(maskPreview(syncConfig.geminiApiKey)) : "未填入（AI生成會401）"}</span>
+                    </div>
                     <input id="inpGeminiKey" type="password" value="${esc(syncConfig.geminiApiKey)}" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
                   </div>
                   <div>
-                    <label class="font-bold text-slate-700 block mb-1">Gemini 模型名稱（若遇 HTTP 404 可切換）</label>
+                    <label class="font-bold text-slate-700 block mb-1">Gemini 模型名稱</label>
                     <select id="selGeminiModel" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono">
-                      <option value="gemini-3-flash-preview" ${syncConfig.geminiModel === "gemini-3-flash-preview" ? "selected" : ""}>gemini-3-flash-preview（預設）</option>
-                      <option value="gemini-3.5-flash-lite" ${syncConfig.geminiModel === "gemini-3.5-flash-lite" ? "selected" : ""}>gemini-3.5-flash-lite（GitHub Pages 免費金鑰推薦）</option>
+                      <option value="gemini-3.5-flash-lite" ${syncConfig.geminiModel === "gemini-3.5-flash-lite" ? "selected" : ""}>gemini-3.5-flash-lite（免費金鑰推薦）</option>
+                      <option value="gemini-3-flash-preview" ${syncConfig.geminiModel === "gemini-3-flash-preview" ? "selected" : ""}>gemini-3-flash-preview</option>
                       <option value="gemini-2.5-flash" ${syncConfig.geminiModel === "gemini-2.5-flash" ? "selected" : ""}>gemini-2.5-flash</option>
                     </select>
                   </div>
@@ -2313,24 +2525,25 @@ Generate ONE complete, high-precision Grammar Unit with:
 
                 <div class="flex flex-wrap gap-2 pt-1">
                   <button id="btnSaveCfg" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-teal-700 text-white font-bold text-xs">💾 儲存設定並立即同步</button>
-                  <button id="btnCreateGist" class="px-3.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-xs">🚀 建立新私密 Gist</button>
+                  <button id="btnFindGist" class="px-3 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs">🔎 自動找舊 Gist</button>
+                  <button id="btnCreateGist" class="px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-xs">🚀 建新 Gist</button>
                 </div>
                 <div class="text-[11px] text-slate-400">上次同步時間：${esc(lastSyncStr)}</div>
               </div>
 
               <!-- Pairing Code & JSON Backup -->
               <div class="space-y-4">
-                <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
-                  <h3 class="text-base font-extrabold text-slate-900">📱 跨裝置快速配對碼（手機 ↔ 平板）</h3>
-                  <p class="text-xs text-slate-500">一鍵打包 Token、Gist ID、Gemini Key 與模型設定，貼到另一台裝置立刻同步。</p>
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3 shadow-xs">
+                  <h3 class="text-base font-extrabold text-slate-900">📱 跨裝置快速配對碼（完全相容單字系統）</h3>
+                  <p class="text-xs text-slate-500">可直接貼上「單字系統」或「另一台裝置文法系統」複製的配對碼，自動帶入 Token、Gist ID 與 Gemini Key。</p>
                   <button id="btnCopyPair" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">📋 複製本機配對碼</button>
                   <div class="flex gap-2">
-                    <input id="inpPairCode" type="text" placeholder="貼上另一台裝置的配對碼..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+                    <input id="inpPairCode" type="text" placeholder="貼上單字系統或另一台裝置的配對碼..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
                     <button id="btnImportPair" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs shrink-0">一鍵匯入</button>
                   </div>
                 </div>
 
-                <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3 shadow-xs">
                   <h3 class="text-base font-extrabold text-slate-900">💾 本機 JSON 備份與還原</h3>
                   <p class="text-xs text-slate-500">已解鎖 ${stats.loadedUnits} 個文法單元（共 ${stats.unlockedPoints} 個重點 · ${stats.xp} XP）</p>
                   <div class="grid grid-cols-2 gap-2">
@@ -2375,6 +2588,10 @@ Generate ONE complete, high-precision Grammar Unit with:
         });
         document.getElementById("kpiGoMistakes")?.addEventListener("click", () => {
           ui.activeTab = "mistakes";
+          renderAll();
+        });
+        document.getElementById("goSettingsForKeyBtn")?.addEventListener("click", () => {
+          ui.activeTab = "sync";
           renderAll();
         });
 
@@ -2494,26 +2711,45 @@ Generate ONE complete, high-precision Grammar Unit with:
           b.addEventListener("click", (e) => { e.stopPropagation(); speakText(b.dataset.speak); });
         });
 
-        // Sync & Settings Events
-        document.getElementById("btnSaveCfg")?.addEventListener("click", () => {
-          syncConfig.githubToken = (document.getElementById("inpToken")?.value || "").trim();
-          syncConfig.gistId = (document.getElementById("inpGistId")?.value || "").trim();
-          syncConfig.geminiApiKey = (document.getElementById("inpGeminiKey")?.value || "").trim();
-          syncConfig.geminiModel = document.getElementById("selGeminiModel")?.value || "gemini-3-flash-preview";
-          syncConfig.autoSync = !!document.getElementById("chkAutoSync")?.checked;
+        // Sync, Diagnostics & Settings Events
+        function syncInputsToConfig() {
+          const tEl = document.getElementById("inpToken");
+          const gEl = document.getElementById("inpGistId");
+          const kEl = document.getElementById("inpGeminiKey");
+          const mEl = document.getElementById("selGeminiModel");
+          const aEl = document.getElementById("chkAutoSync");
+          if (tEl) syncConfig.githubToken = cleanCredential(tEl.value);
+          if (gEl) syncConfig.gistId = cleanCredential(gEl.value);
+          if (kEl) syncConfig.geminiApiKey = cleanCredential(kEl.value);
+          if (mEl) syncConfig.geminiModel = mEl.value || "gemini-3.5-flash-lite";
+          if (aEl) syncConfig.autoSync = !!aEl.checked;
           saveConfig();
+        }
+
+        document.getElementById("btnRunDiag")?.addEventListener("click", () => {
+          syncInputsToConfig();
+          runConnectionDiagnostics();
+        });
+
+        document.getElementById("btnSaveCfg")?.addEventListener("click", () => {
+          syncInputsToConfig();
           showToast("設定已儲存！", "success");
           if (syncConfig.githubToken && syncConfig.gistId) smartSyncGist(false);
           else renderAll();
         });
 
+        document.getElementById("btnFindGist")?.addEventListener("click", () => {
+          syncInputsToConfig();
+          findExistingGistByToken();
+        });
+
         document.getElementById("btnCreateGist")?.addEventListener("click", () => {
-          syncConfig.githubToken = (document.getElementById("inpToken")?.value || "").trim();
-          saveConfig();
+          syncInputsToConfig();
           createNewGistForGrammar();
         });
 
         document.getElementById("btnCopyPair")?.addEventListener("click", () => {
+          syncInputsToConfig();
           const payload = {
             t: syncConfig.githubToken,
             g: syncConfig.gistId,
@@ -2527,17 +2763,27 @@ Generate ONE complete, high-precision Grammar Unit with:
           const code = (document.getElementById("inpPairCode")?.value || "").trim();
           if (!code) return showToast("請先貼上配對碼。", "warning");
           try {
-            const obj = JSON.parse(decodeURIComponent(escape(atob(code))));
-            if (obj.t) syncConfig.githubToken = obj.t;
-            if (obj.g) syncConfig.gistId = obj.g;
-            if (obj.k) syncConfig.geminiApiKey = obj.k;
-            if (obj.m) syncConfig.geminiModel = obj.m;
+            let obj = null;
+            if (code.startsWith("{")) {
+              obj = JSON.parse(code);
+            } else {
+              obj = JSON.parse(decodeURIComponent(escape(atob(code))));
+            }
+            // Compatible with both grammar.html (t,g,k,m) AND index.html (githubToken/token, gistId, geminiApiKey/geminiKey)
+            const tok = obj.t || obj.githubToken || obj.token || obj.ghToken;
+            const gid = obj.g || obj.gistId || obj.gist_id;
+            const gkey = obj.k || obj.geminiApiKey || obj.geminiKey || obj.apiKey;
+            const mod = obj.m || obj.geminiModel || obj.model;
+            if (tok) syncConfig.githubToken = cleanCredential(tok);
+            if (gid) syncConfig.gistId = cleanCredential(gid);
+            if (gkey) syncConfig.geminiApiKey = cleanCredential(gkey);
+            if (mod) syncConfig.geminiModel = mod;
             saveConfig();
             showToast("配對碼匯入成功，正在同步進度...", "success");
             if (syncConfig.githubToken && syncConfig.gistId) smartSyncGist(false);
             else renderAll();
           } catch (_) {
-            showToast("配對碼格式不正確。", "error");
+            showToast("配對碼格式不正確，請重新複製。", "error");
           }
         });
 
@@ -2558,7 +2804,7 @@ Generate ONE complete, high-precision Grammar Unit with:
               saveLocalData(true);
               showToast("成功匯入並合併文法進度！", "success");
               renderAll();
-            } catch (err) {
+            } catch (_) {
               showToast("JSON 解析失敗，請確認檔案格式。", "error");
             }
           };
