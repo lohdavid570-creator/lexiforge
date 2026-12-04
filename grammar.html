@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiForge Grammar 100 — 檢定與實戰英文文法系統</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-hover { transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.08);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-2">
+        <!-- Brand -->
+        <button id="brandHomeBtn" class="flex items-center gap-2.5 text-left min-w-0 focus:outline-none group">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 flex items-center justify-center text-white text-lg shadow-sm group-hover:scale-105 transition-transform">
+            📐
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-slate-900 tracking-tight text-sm sm:text-lg leading-none truncate">
+                LexiForge <span class="text-teal-600">Grammar 100</span>
+              </span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-extrabold">v1.0</span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium hidden sm:block mt-0.5 truncate">
+              多益／托福／雅思 100 單元 · 公式圖解 × 三重測驗 × SM-2 長久記憶
+            </p>
+          </div>
+        </button>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Link back to Vocab App on same GitHub Pages repo -->
+          <a href="./index.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors" title="切換回 500 單元單字系統">
+            <span>📖</span><span class="hidden sm:inline">單字系統</span>
+          </a>
+          <button id="speechRateBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors" title="切換語音朗讀速度">
+            <span>🔊</span><span id="speechRateLabel">1.0x</span>
+          </button>
+          <button id="quickSyncBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 text-xs font-bold transition-colors" title="立即與 GitHub Gist 雲端同步">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="syncStatusText" class="hidden sm:inline">本機模式</span>
+            <span class="text-teal-600">🔄</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-2 -mb-px" aria-label="文法系統主選單">
+        <button data-tab="map" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">
+          <span>📐</span><span>100 文法地圖</span>
+        </button>
+        <button data-tab="srs" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">
+          <span>⏱️</span><span>今日複習 SRS</span>
+          <span id="navDueBadge" class="px-1.5 py-0.5 text-[11px] font-extrabold rounded-full bg-teal-100 text-teal-800">0</span>
+        </button>
+        <button data-tab="cheatsheet" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">
+          <span>📑</span><span>速查公式表</span>
+        </button>
+        <button data-tab="mistakes" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">
+          <span>🔥</span><span>錯題強化</span>
+          <span id="navMistakeBadge" class="px-1.5 py-0.5 text-[11px] font-extrabold rounded-full bg-rose-100 text-rose-700">0</span>
+        </button>
+        <button data-tab="sync" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">
+          <span>☁️</span><span>雲端同步 &amp; 設定</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
+    <!-- Rendered dynamically -->
+  </main>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+       * 1. STORAGE KEYS & CONSTANTS
+       *    - Uses a dedicated Gist file ("lexiforge-grammar-data.json") inside
+       *      your existing GitHub Gist so it NEVER overwrites vocab progress!
+       *    - Auto-reads existing GitHub Token / Gist ID / Gemini Key from
+       *      localStorage shared with index.html on the same GitHub Pages origin.
+       * ========================================================================= */
+      const GRAMMAR_DATA_KEY = "lexiforge_grammar_state_v1";
+      const GRAMMAR_CFG_KEY = "lexiforge_grammar_cfg_v1";
+      const GIST_GRAMMAR_FILENAME = "lexiforge-grammar-data.json";
+      const DAY_MS = 24 * 60 * 60 * 1000;
+
+      /* =========================================================================
+       * 2. 100-UNIT GRAMMAR CURRICULUM BLUEPRINT (4 TRACKS)
+       * ========================================================================= */
+      const TRACKS = {
+        core: {
+          id: "core",
+          name: "核心句構、時態與動詞系統",
+          shortName: "核心句構",
+          range: "1–25",
+          badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+          accentBar: "bg-indigo-600"
+        },
+        toeic: {
+          id: "toeic",
+          name: "多益 TOEIC 商務與合約文法",
+          shortName: "TOEIC 商務",
+          range: "26–50",
+          badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          accentBar: "bg-emerald-600"
+        },
+        toefl: {
+          id: "toefl",
+          name: "托福 TOEFL 學術長難句拆解",
+          shortName: "TOEFL 長難句",
+          range: "51–75",
+          badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+          accentBar: "bg-sky-600"
+        },
+        ielts: {
+          id: "ielts",
+          name: "雅思 IELTS 高分寫作與進階修辭",
+          shortName: "IELTS 修辭",
+          range: "76–100",
+          badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
+          accentBar: "bg-violet-600"
+        }
+      };
+
+      const UNIT_TITLES = [
+        // Units 1-25: Core Tenses, Clauses & Verb Mechanics
+        "時態全景與完成式核心（現在／過去／未來完成式）",
+        "分詞構句與後位修飾（detailed vs. detailing／V-ing vs. V-pp）",
+        "假設語氣、條件倒裝與高頻強調（Should you...／so much as）",
+        "五大基本句型與詞性結構定位（S / V / O / C 核心骨架）",
+        "主詞與動詞一致性（集合名詞、分數與插入語陷阱）",
+        "主動與被動語態精準轉換（不及物動詞與狀態被動）",
+        "動名詞 (V-ing) vs. 不定詞 (to V) 高頻搭配與語意差異",
+        "情態助動詞與對過去推測（must have / should have / might have）",
+        "使役動詞與感官動詞全攻略（make / let / have / get / see）",
+        "連綴動詞與主詞補語（remain / prove / appear + 形容詞）",
+        "冠詞精準運用（a / an / the / 零冠詞與專有名詞）",
+        "可數與不可數名詞高頻地雷（equipment / information / surveillance）",
+        "代名詞格位與反身代名詞（like yourself / that of / those of）",
+        "形容詞與副詞的修飾邊界（-ed vs. -ing 情緒形容詞）",
+        "比較級、最高級與倍數句型（twice as...as / the more...the more）",
+        "時間介系詞精密區分（by / until / within / during / for / since）",
+        "空間與邏輯介系詞搭配（in / on / at / across / through / over）",
+        "並列連接詞與對等連接詞組（both...and / neither...nor）",
+        "間接問句與附加問句（Embedded Questions 語序陷阱）",
+        "祈使句與技術手冊 SOP 省略主詞指令語氣",
+        "數量詞精準辨析（few / a few / little / a number of / the number of）",
+        "及物與不及物動詞高頻陷阱（mention / discuss / reach / enter）",
+        "過去習慣與適應表達（used to / be used to V-ing / would）",
+        "雙受詞動詞與介系詞轉換（provide A with B / supply B to A）",
+        "核心句構與動詞系統綜合總複習（實戰檢驗 I）",
+
+        // Units 26-50: TOEIC Business & Workplace Grammar
+        "多益 Part 5 詞性字尾秒殺術（名詞／形容詞／副詞空位判斷）",
+        "關係代名詞限定 vs. 非限定用法（that vs. which 逗號鐵律）",
+        "介系詞＋關係代名詞與關係副詞（in which / where / whereby）",
+        "複合關係代名詞與無條件讓步（whatever / whoever / whichever）",
+        "讓步連接詞 vs. 介系詞秒分（although / while vs. despite）",
+        "因果連接詞 vs. 介系詞辨析（because / since vs. due to / owing to）",
+        "條件連接詞全家族（unless / provided that / as long as / in case）",
+        "要求、建議與命令的虛擬語氣（require / suggest that + V原形）",
+        "時間與條件副詞子句的「現在代替未來」鐵律（once / as soon as）",
+        "目的句型精準辨析（in order to / so that / for the purpose of）",
+        "程度與結果句型（so...that / such...that / too...to / enough to）",
+        "比較級程度強化修飾詞（much / far / significantly / marginally）",
+        "極小值與進階否定結構（without so much as / let alone / not to mention）",
+        "複合名詞修飾規則與單複數陷阱（a five-year contract）",
+        "不定代名詞單複數地雷（each / every / either / neither / another）",
+        "商務書信開頭分詞介系詞（Regarding / Concerning / Given / Assuming）",
+        "數據、價格與比例增減語法（increase by vs. increase to）",
+        "多益 Part 6 段落時態一致性與承轉副詞（Therefore / Nevertheless）",
+        "法律與商業合約條款語法（subject to / prior to / pursuant to）",
+        "商業公告與排程慣用被動句（is scheduled to / is slated to）",
+        "動名詞的邏輯主詞與所有格（appreciate your sending...）",
+        "連接副詞與分號標點規則（However / Otherwise 逗號拼接防錯）",
+        "所有格關係代名詞 whose 與名詞化指代",
+        "多益易混動詞三態與拼法地雷（lay vs. lie / rise vs. raise / affect vs. effect）",
+        "多益 TOEIC 900+ 滿分文法總評量（實戰檢驗 II）",
+
+        // Units 51-75: TOEFL Academic & Long Complex Sentences
+        "名詞子句三大位置（主詞、受詞、同位語子句 that vs. what）",
+        "虛主詞 It 與虛受詞 It 學術句構（find it imperative to...）",
+        "否定副詞置首的倒裝句（Seldom / Rarely / Never / Little / Hardly）",
+        "Only＋副詞／子句與 Not until 的倒裝結構",
+        "地方副詞與分詞置首的完全倒裝（Located at the center is...）",
+        "強調分裂句與偽分裂句（It is...that... / What matters is...）",
+        "獨立分詞構句與 With 伴隨狀態（With + O + V-ing / p.p. / adj.）",
+        "平行結構原則（Parallelism：詞性、片語與子句精準對齊）",
+        "比較結構中的省略與代稱（that of / those of / than does）",
+        "長難句插入語與雙破折號拆解（Parentheticals & Appositives）",
+        "雙重否定與隱性否定語法（cannot help but / fail to / anything but）",
+        "學術定義與組成句型（be composed of / comprise / constitute）",
+        "實驗數據與因果推論語法（attribute A to B / stem from / yield）",
+        "隱性假設與反事實條件（But for / Without + N, S would have...）",
+        "跨越修飾與「介系詞提前」的長定語從句拆解",
+        "簡化形容詞子句識別術（Reduced Relative Clauses）",
+        "學術複合形容詞構詞法（well-documented / state-of-the-art）",
+        "學術引用、轉述動詞與時態呼應（Reporting Verbs）",
+        "雙重比較與程度對比（no more...than / not so much A as B）",
+        "抽象名詞接不定詞與同位語（the hypothesis that / the capacity to）",
+        "跨句指代與學術銜接（This / Such / The former...the latter）",
+        "實驗控制條件與情境假設（on condition that / in the event that）",
+        "學術閱讀的讓步倒裝（Adj / Adv + as / though + S + V）",
+        "超長多重從屬子句「剝洋蔥」速讀結構實戰",
+        "托福 TOEFL 學術長難句綜合總複習（實戰檢驗 III）",
+
+        // Units 76-100: IELTS Band 7.5-8.5+ Writing & Nuance
+        "學術名詞化升級技巧（Nominalization：動詞轉高階名詞片語）",
+        "學術保留與謹慎語氣（Hedging：arguably / tend to / appear to）",
+        "高階讓步與對比轉折（Albeit / Notwithstanding / Much as / Whereas）",
+        "混合時間條件句（Mixed Conditionals：過去條件影響現在）",
+        "懸垂修飾語與錯位修飾語避坑（Dangling & Misplaced Modifiers）",
+        "雅思 Task 1 圖表趨勢與波動精準句型（witness a surge / plateau）",
+        "雅思 Task 1 比例、倍數與排名比較高分句式",
+        "雅思 Task 2 立場宣告與平衡論證（While it is undeniable that...）",
+        "杜絕中式英文與逗號拼接錯誤（Run-ons & Comma Splices）",
+        "高階英文標點符號實戰（分號 ;、冒號 :、破折號 —）",
+        "主位推進與資訊焦點置前（Fronting & Topic Progression）",
+        "客觀學術被動結構（It is widely acknowledged / posited that...）",
+        "例外與排除介系詞辨析（except / except for / apart from / barring）",
+        "虛擬語氣進階變體（It is high time + 過去式 / would rather）",
+        "萬用字 as 的六大核心句法總覽（時間／因果／讓步／比例／身分）",
+        "評註性副詞與轉折片語（By contrast / In retrospect / On balance）",
+        "高階動賓精準搭配（alleviate / exacerbate / mitigate / address）",
+        "語氣限定與精準強調副詞（merely / solely / predominantly）",
+        "工程規格與專利文件語法精粹（whereby / wherein / respectively）",
+        "省略句與替代詞運用（Ellipsis & Substitution：do so / if any）",
+        "雅思口說高分自然連接語（Discourse Markers & Complex Fillers）",
+        "跨國商務談判與郵件委婉緩衝語法（Diplomatic Softeners）",
+        "高頻易混語法結構總盤點（like vs. as / beside vs. besides）",
+        "進階修辭對稱與長短句節奏控制（Balanced Sentences）",
+        "100 單元全系列終極文法大師總評量（實戰檢驗 IV）"
+      ];
+
+      function getUnitMeta(unitId) {
+        let track = "core";
+        if (unitId > 75) track = "ielts";
+        else if (unitId > 50) track = "toefl";
+        else if (unitId > 25) track = "toeic";
+        const t = TRACKS[track];
+        return {
+          unitId,
+          track,
+          trackLabel: t.name,
+          title: UNIT_TITLES[unitId - 1] || `英文實戰文法進階單元 #${unitId}`
+        };
+      }
+
+      const ALL_UNIT_METAS = Array.from({ length: 100 }, (_, i) => getUnitMeta(i + 1));
+
+      /* =========================================================================
+       * 3. BUILT-IN CURATED GRAMMAR UNITS 1, 2, 3 (READY OUT-OF-THE-BOX)
+       * ========================================================================= */
+      const BUILTIN_UNITS = {
+        1: {
+          unitId: 1,
+          title: UNIT_TITLES[0],
+          track: "core",
+          trackLabel: TRACKS.core.name,
+          summary: "徹底釐清過去簡單式、現在完成式、過去完成式與未來完成式的時間軸邊界，是多益 Part 5/6 與雅思寫作零失分的第一步。",
+          points: [
+            {
+              id: "g1_p1",
+              title: "現在完成式 (have/has + p.p.) vs. 過去簡單式",
+              examTag: "核心句構 / TOEIC / IELTS",
+              formula: "S + have/has + V-pp (+ since + 過去點 / for + 時間段 / over the past...)",
+              explanation: "過去簡單式鎖定「完全結束在過去某一點的動作」；現在完成式則是「從過去延續至今的狀態」或「過去動作對現在留下的結果」。",
+              pitfallWrong: "I have subscribed to your cable service in 2014.",
+              pitfallRight: "I have subscribed to your cable service since 2014. (或 I subscribed in 2014.)",
+              pitfallWhy: "明確的過去時間點（in 2014 / yesterday / last week）絕不可與現在完成式混用；必須改用 since 或改回過去簡單式。",
+              exampleEn: "Over the past decade, the foundry has expanded its wafer output by 300 percent.",
+              exampleZh: "在過去十年間，這家晶圓廠已將其晶圓產量擴充了百分之三百。",
+              memoryTip: "看到「過去點（in 2022 / ago / last Friday）」用過去式；看到「從過去拉到現在（since / for / so far / over the past）」用 have/has + p.p.！"
+            },
+            {
+              id: "g1_p2",
+              title: "過去完成式 (had + p.p.)：比過去更早的動作",
+              examTag: "核心句構 / TOEIC / TOEFL",
+              formula: "By the time + S + V-ed (過去點), S + had + (already) + V-pp",
+              explanation: "過去完成式不能單獨憑空出現，它必須有一個「過去參照點」作為對比，專門用來標示「在那個過去事件發生之前，就已經完成」的動作。",
+              pitfallWrong: "By the time the client called, our team already shipped the prototype.",
+              pitfallRight: "By the time the client called, our team had already shipped the prototype.",
+              pitfallWhy: "在「客戶打電話（過去點）」之前原型機就已經寄出，屬於「過去的過去」，標準書面語與檢定必用 had + p.p.。",
+              exampleEn: "The reliability team had isolated the voltage drop before the director entered the lab.",
+              exampleZh: "在總監走進實驗室之前，可靠度團隊就已經隔離並鎖定了電壓驟降的問題。",
+              memoryTip: "口訣：過去事件分先後，「先發生的用 had + p.p.，後發生的用 V-ed」。"
+            },
+            {
+              id: "g1_p3",
+              title: "未來完成式 (will have + p.p.)：截止期限前的完工承諾",
+              examTag: "TOEIC 商務 / IELTS",
+              formula: "By + 未來時間點 (by next Friday / by 2028), S + will have + V-pp",
+              explanation: "商業專案排程與多益超高頻考點！用來表達「到了未來的某個截止日為止，某件事將會已經完成（或屆滿幾年）」。",
+              pitfallWrong: "By next month, Dr. Chen will work at this institute for ten years.",
+              pitfallRight: "By next month, Dr. Chen will have worked at this institute for ten years.",
+              pitfallWhy: "句首出現「By + 未來時間」搭配「for + 一段時間」，代表到了未來那個點就「已經屆滿」，必須使用未來完成式 will have + p.p.。",
+              exampleEn: "By the end of Q3, our engineers will have migrated all legacy modules to the new RTOS.",
+              exampleZh: "到了第三季底前，我們的工程師將會把所有舊模組遷移至新的即時作業系統。",
+              memoryTip: "看到 By + 未來時間（by Friday / by the end of the year）→ 立刻聯想 will have + p.p.！"
+            }
+          ],
+          quizzes: [
+            {
+              id: "g1_q1", type: "mcq", pointId: "g1_p1",
+              prompt: "Over the past five years, the robotics division ______ its precision sensor accuracy significantly.",
+              sentenceZh: "在過去五年間，機器人部門大幅提升了其精密感測器的準確度。",
+              options: ["improved", "has improved", "had improved", "will improve"],
+              optionNotes: ["過去簡單式（僅限過去某點，不合過去五年至今）", "現在完成式（完美搭配 Over the past five years）", "過去完成式（缺少過去參照點）", "未來式（時間方向不符）"],
+              answerIndex: 1,
+              explanation: "Over/In the past + 一段時間（在過去……年間）代表從五年前一路累積到現在，是現在完成式 has improved 的經典信號詞。"
+            },
+            {
+              id: "g1_q2", type: "mcq", pointId: "g1_p3",
+              prompt: "By the time the trade show opens next Tuesday, the marketing team ______ all 500 demonstration kits.",
+              sentenceZh: "等到下週二貿易展開幕時，行銷團隊將會已經組裝完畢全部 500 套展示套件。",
+              options: ["assembled", "has assembled", "will have assembled", "is assembling"],
+              optionNotes: ["過去式（與 next Tuesday 衝突）", "現在完成式（不能表達尚未到的未來截止點）", "未來完成式（對應 By the time + 現在式表未來）", "現在進行式（未表達屆時已完工）"],
+              answerIndex: 2,
+              explanation: "By the time + 現在簡單式（opens）表未來時間點，主句表示屆時「將會已經完工」，必選未來完成式 will have assembled。"
+            },
+            {
+              id: "g1_q3", type: "mcq", pointId: "g1_p2",
+              prompt: "Before the firmware patch was released yesterday, several customers ______ intermittent connection losses.",
+              sentenceZh: "在昨天發布韌體修補程式之前，數名客戶就已經回報過間歇性斷線問題。",
+              options: ["reported", "have reported", "had reported", "will report"],
+              optionNotes: ["過去簡單式（語意可通但不如過去完成式精準標示先後）", "現在完成式（不可與過去事件時間軸混用）", "過去完成式（精準表達在昨天發布「之前」已發生）", "未來式（時間錯誤）"],
+              answerIndex: 2,
+              explanation: "句中有明確的過去參照點（was released yesterday），而在該點「之前」已發生的動作標準使用過去完成式 had reported。"
+            },
+            {
+              id: "g1_q4", type: "error", pointId: "g1_p1",
+              prompt: "請點選下方句子中唯一文法錯誤的畫線區段：",
+              segments: [
+                { pre: "The procurement team ", text: "has signed", label: "A" },
+                { pre: " the non-disclosure agreement ", text: "and finalized", label: "B" },
+                { pre: " the tooling budget ", text: "with the vendor", label: "C" },
+                { pre: " ", text: "last Wednesday morning", label: "D" }
+              ],
+              tail: ".",
+              answerIndex: 0,
+              correction: "has signed → 應改為 signed（過去簡單式）",
+              sentenceZh: "採購團隊在上週三上午簽署了保密協議，並與供應商敲定了開模預算。",
+              explanation: "句尾有明確的過去時間點 last Wednesday morning，動詞不可使用現在完成式 has signed，且須與後方的 finalized 保持過去簡單式一致。"
+            },
+            {
+              id: "g1_q5", type: "error", pointId: "g1_p3",
+              prompt: "請點選下方句子中唯一文法錯誤的畫線區段：",
+              segments: [
+                { pre: "By the end of ", text: "this fiscal year", label: "A" },
+                { pre: ", our Taichung plant ", text: "has manufactured", label: "B" },
+                { pre: " more than two million ", text: "industrial controllers", label: "C" },
+                { pre: " ", text: "for European clients", label: "D" }
+              ],
+              tail: ".",
+              answerIndex: 1,
+              correction: "has manufactured → 應改為 will have manufactured（未來完成式）",
+              sentenceZh: "到了本會計年度結束前，我們的台中廠將會為歐洲客戶生產超過兩百萬台工業控制器。",
+              explanation: "By the end of this fiscal year（到了本年度底前）指向未來截止點，主句應使用未來完成式 will have manufactured。"
+            },
+            {
+              id: "g1_q6", type: "builder", pointId: "g1_p2",
+              promptZh: "請依正確語序點擊片段，組成：「在我們抵達無塵室之前，技師就已經校準好顯微鏡了。」",
+              tokens: ["By the time", "we arrived", "at the cleanroom,", "the technician", "had already calibrated", "the microscope."],
+              answerSentence: "By the time we arrived at the cleanroom, the technician had already calibrated the microscope.",
+              explanation: "時間副詞子句 By the time we arrived...（過去點）放前面，主句接過去完成式 the technician had already calibrated the microscope."
+            }
+          ]
+        },
+        2: {
+          unitId: 2,
+          title: UNIT_TITLES[1],
+          track: "core",
+          trackLabel: TRACKS.core.name,
+          summary: "多益 Part 5、托福閱讀與技術報告最愛考的分詞結構！一次搞懂 detailed vs. detailing，以及如何用 V-ing / V-pp 精簡冗長關係子句。",
+          points: [
+            {
+              id: "g2_p1",
+              title: "名詞後位分詞修飾：V-ing（主動）vs. V-pp（被動）",
+              examTag: "核心句構 / TOEIC / TOEFL",
+              formula: "名詞 + V-ing (+ 受詞) [主動動作]  |  名詞 + V-pp (+ 介系詞片語) [被動狀態]",
+              explanation: "當關係子句（which / that + V）省略關係代名詞與 be 動詞時，主動意義保留 V-ing（如 a report detailing...），被動意義保留 V-pp（如 a specimen coated with gold）。",
+              pitfallWrong: "The engineer sent a detailed report the root causes of the failure.",
+              pitfallRight: "The engineer sent a report detailing the root causes of the failure.",
+              pitfallWhy: "後面緊接具體受詞（the root causes）時，必須用主動分詞 detailing 放名詞後；若只說「一份詳盡的報告」無受詞，才用形容詞 detailed report。",
+              exampleEn: "A ski lift is a device incorporating a moving cable to transport passengers uphill.",
+              exampleZh: "滑雪纜車是一種內建移動纜索、用於將乘客送上山的裝置。",
+              memoryTip: "判斷絕招：看空格後面「有沒有直接接受詞」！有受詞多半選主動 V-ing；後面是介系詞（by / in / with）或句尾多半選被動 V-pp！"
+            },
+            {
+              id: "g2_p2",
+              title: "句首分詞構句與主詞一致性鐵律",
+              examTag: "TOEIC / TOEFL / IELTS",
+              formula: "V-ing / V-pp ..., S（必須是分詞動作的執行者或承受者） + V",
+              explanation: "將副詞子句（Because / When / After + S + V）簡化為分詞放句首，能大幅提升雅思與商務寫作的簡潔度，但逗號後的主句主詞「必須與分詞的邏輯主詞完全相同」。",
+              pitfallWrong: "Facing rising energy costs, overnight shifts were curtailed by the factory.",
+              pitfallRight: "Facing rising energy costs, the factory curtailed overnight shifts.",
+              pitfallWhy: "「面對能源成本上漲（Facing...）」的主語是「工廠（the factory）」，不是「夜間班次（overnight shifts）」，寫錯就會變成懸垂修飾語！",
+              exampleEn: "Equipped with a hardware floating-point unit, the MCU processes sensor data rapidly.",
+              exampleZh: "配備了硬體浮點運算單元，這顆微控制器能迅速處理感測器數據。",
+              memoryTip: "看到句首分詞，立刻把「逗號後面的主詞」抓過來套進分詞裡問：是它主動做（V-ing）還是它被做（V-pp）？"
+            },
+            {
+              id: "g2_p3",
+              title: "情緒與感受動詞的分詞形容詞（-ing 令人 vs. -ed 感到）",
+              examTag: "核心句構 / TOEIC",
+              formula: "事物/原因 → V-ing (令人……的)  |  人/感受者 → V-ed (感到……的)",
+              explanation: "像 satisfy, disappoint, encourage, exhaust 這類使役情緒動詞，加上 -ing 描述「引發情緒的來源（人或物皆可）」，加上 -ed 描述「內心產生該情緒的人或表情」。",
+              pitfallWrong: "The quarterly sales report was very encouraged for all investors.",
+              pitfallRight: "The quarterly sales report was very encouraging for all investors.",
+              pitfallWhy: "季度財報是「令人鼓舞的來源」，應使用 encouraging；投資人才是「感到受鼓舞的（encouraged）」。",
+              exampleEn: "Clients were deeply impressed by the detailed breakdown of the project milestones.",
+              exampleZh: "客戶對這份詳盡的專案里程碑細目印象極為深刻。",
+              memoryTip: "速記：-ing 是「發射情緒的發射器（令人...）」；-ed 是「接收情緒的接收器（感到...）」。"
+            }
+          ],
+          quizzes: [
+            {
+              id: "g2_q1", type: "mcq", pointId: "g2_p1",
+              prompt: "Our QA lead circulated a technical memo ______ all three regressions found during overnight testing.",
+              sentenceZh: "我們的品保主管分發了一份技術備忘錄，詳細列舉了隔夜測試中發現的全部三項退化問題。",
+              options: ["detailed", "detailing", "details", "was detailing"],
+              optionNotes: ["過去分詞／形容詞（後面直接接受詞 all three regressions 語法不合）", "現在分詞後位修飾（等同 which details，後接受詞）", "動詞第三人稱單數（句中已有主動詞 circulated，不能再放動詞）", "過去進行式（缺少連接詞或關係代名詞）"],
+              answerIndex: 1,
+              explanation: "主句已有動詞 circulated，空格後直接接受詞 all three regressions，故用主動現在分詞 detailing 作後位修飾。"
+            },
+            {
+              id: "g2_q2", type: "mcq", pointId: "g2_p2",
+              prompt: "______ with an anti-corrosive layer, the aluminum enclosure withstands humid coastal air for years.",
+              sentenceZh: "塗覆了一層防腐塗層，這個鋁製外殼能在潮濕沿海空氣中耐用數年。",
+              options: ["Coating", "Coated", "To coat", "Having coated"],
+              optionNotes: ["主動現在分詞（外殼是被塗覆，非主動去塗）", "被動過去分詞（主詞 enclosure 是「被塗覆」）", "不定詞表目的（語意不合）", "主動完成分詞（語態錯誤）"],
+              answerIndex: 1,
+              explanation: "看逗號後主詞 the aluminum enclosure（鋁製外殼），外殼是「被塗覆（be coated with）」，省略主詞與 be 動詞後留下過去分詞 Coated。"
+            },
+            {
+              id: "g2_q3", type: "mcq", pointId: "g2_p1",
+              prompt: "All components ______ in the cleanroom must pass strict electrostatic discharge inspections.",
+              sentenceZh: "所有在無塵室內組裝的零件皆須通過嚴格的靜電放電檢驗。",
+              options: ["assembling", "assembled", "assemble", "are assembled"],
+              optionNotes: ["主動分詞（零件是被組裝的）", "被動過去分詞（等同 which are assembled）", "原形動詞（句中已有 must pass，不能重複主述語）", "被動動詞（缺少關係代名詞 which）"],
+              answerIndex: 1,
+              explanation: "主詞 All components 與 assemble 是被動關係，且後方接介系詞片語 in the cleanroom，故選過去分詞 assembled。"
+            },
+            {
+              id: "g2_q4", type: "error", pointId: "g2_p2",
+              prompt: "請點選下方句子中唯一文法錯誤的畫線區段：",
+              segments: [
+                { pre: "", text: "Reviewing", label: "A" },
+                { pre: " the latest benchmark data, ", text: "a consensus was reached", label: "B" },
+                { pre: " by the engineering committee ", text: "regarding", label: "C" },
+                { pre: " the ", text: "new MCU architecture", label: "D" }
+              ],
+              tail: ".",
+              answerIndex: 1,
+              correction: "a consensus was reached → 應改為主動主詞 the engineering committee reached a consensus",
+              sentenceZh: "審閱完最新基準數據後，工程委員會針對新的微控制器架構達成了共識。",
+              explanation: "句首 Reviewing（審閱）的執行者是「工程委員會」，而不是「共識（a consensus）」，原句造成懸垂修飾語錯誤。"
+            },
+            {
+              id: "g2_q5", type: "error", pointId: "g2_p3",
+              prompt: "請點選下方句子中唯一文法錯誤的畫線區段：",
+              segments: [
+                { pre: "Many attendees ", text: "felt satisfying", label: "A" },
+                { pre: " with the ", text: "detailed product demonstration", label: "B" },
+                { pre: " ", text: "given by", label: "C" },
+                { pre: " the ", text: "chief hardware architect", label: "D" }
+              ],
+              tail: ".",
+              answerIndex: 0,
+              correction: "felt satisfying → 應改為 felt satisfied（感到滿意的）",
+              sentenceZh: "許多與會者對首席硬體架構師所做的詳盡產品示範感到滿意。",
+              explanation: "主詞是人（Many attendees），表達人「內心感到滿意」須使用過去分詞形容詞 satisfied（be/feel satisfied with）。"
+            },
+            {
+              id: "g2_q6", type: "builder", pointId: "g2_p1",
+              promptZh: "請依正確語序點擊片段，組成：「我們需要一份詳細說明所有物料成本的完整報告。」",
+              tokens: ["We need", "a comprehensive report", "detailing", "all", "material costs."],
+              answerSentence: "We need a comprehensive report detailing all material costs.",
+              explanation: "形容詞 comprehensive 放名詞 report 前，後接現在分詞片語 detailing all material costs 作後位修飾。"
+            }
+          ]
+        },
+        3: {
+          unitId: 3,
+          title: UNIT_TITLES[2],
+          track: "toeic",
+          trackLabel: TRACKS.toeic.name,
+          summary: "多益金色證書與雅思 8 分必備！掌握條件假設省略 If 的高階倒裝（Should / Were / Had）、命令建議虛擬語氣，以及強烈警告句型 If you so much as V。",
+          points: [
+            {
+              id: "g3_p1",
+              title: "條件子句省略 If 的三大高階倒裝（Should / Were / Had）",
+              examTag: "TOEIC 900+ / IELTS / 商務書信",
+              formula: "Should + S + V原形... | Were + S + to V / N... | Had + S + V-pp...",
+              explanation: "在正式商務郵件與多益 Part 5 中，常將 If 省略並把助動詞 Should（未來萬一）、Were（與現在相反）、Had（與過去相反）移到句首形成倒裝。",
+              pitfallWrong: "If should you have any questions regarding the invoice, please contact us.",
+              pitfallRight: "Should you have any questions regarding the invoice, please contact us.",
+              pitfallWhy: "省略 If 才能把 Should 提到主詞前；If 與倒裝語序絕不可同時存在！",
+              exampleEn: "Had the supplier notified us earlier, we would have adjusted the production schedule.",
+              exampleZh: "要是供應商當初早點通知我們，我們就會調整生產排程了。",
+              memoryTip: "商務信結尾神句：Should you need further assistance...（萬一您需要進一步協助……）就是 If you should need... 的去 If 倒裝！"
+            },
+            {
+              id: "g3_p2",
+              title: "建議、要求、堅持的虛擬語氣（that + S + (should) + V原形）",
+              examTag: "TOEIC / TOEFL / 法務合約",
+              formula: "suggest / require / insist / recommend / demand + that + S + (should) + V原形",
+              explanation: "表達「建議、要求、規定、必要（essential / imperative）」的動詞或形容詞後方接 that 子句時，不論主詞是第三人稱單數或過去時態，子句動詞一律用「原形動詞」（省略 should）！",
+              pitfallWrong: "The safety manual requires that every technician wears insulated gloves.",
+              pitfallRight: "The safety manual requires that every technician wear insulated gloves.",
+              pitfallWhy: "require that 觸發虛擬語氣，省略了 should，因此即使主詞是單數 every technician，動詞仍必須用原形 wear（被動則為 be + p.p.）。",
+              exampleEn: "It is imperative that the backup power supply be tested prior to deployment.",
+              exampleZh: "在部署之前務必測試備用電源供應器。",
+              memoryTip: "口訣：建議要求與必要（suggest / require / insist / essential），that 後面永遠接「原形動詞」或「be + p.p.」，絕不加 s 或 ed！"
+            },
+            {
+              id: "g3_p3",
+              title: "零容忍警告與強烈否定：so much as + V vs. as much as",
+              examTag: "進階實戰 / 閱讀理解 / 口語",
+              formula: "If + S + so much as + V...（只要敢哪怕…） | without so much as + V-ing（連…都沒有）",
+              explanation: "so much as 等同 even（甚至、哪怕只是），只能用在 If 條件句或否定句中強調極低門檻；切勿與肯定句表數量的 as much as（高達……之多）混淆。",
+              pitfallWrong: "The supplier canceled the order without as much as sending an email.",
+              pitfallRight: "The supplier canceled the order without so much as sending an email.",
+              pitfallWhy: "在否定語境（without / didn't）表示「連……最起碼的事都沒做」必須用 so much as；as much as 只用來表示「高達某數量」。",
+              exampleEn: "If the vendor so much as misses one milestone, the penalty clause will be triggered.",
+              exampleZh: "供應商只要哪怕錯過一個里程碑，違約罰則就會立刻啟動。",
+              memoryTip: "字序口訣：so much as = even（否定／條件句）；as much as = up to（高達某數值）。"
+            }
+          ],
+          quizzes: [
+            {
+              id: "g3_q1", type: "mcq", pointId: "g3_p1",
+              prompt: "______ any defects be detected during incoming inspection, the entire batch will be returned at the vendor's expense.",
+              sentenceZh: "萬一在進料檢驗期間偵測到任何瑕疵，整批貨將由供應商負擔運費退回。",
+              options: ["Should", "If", "Were", "Had"],
+              optionNotes: ["Should（去 If 倒裝：Should + S + V原形 be，表未來萬一）", "If（後方接原形動詞 be 語法錯誤，且未倒裝）", "Were（與現在相反須配 to be）", "Had（與過去相反須配 p.p. 且主句須用 would have）"],
+              answerIndex: 0,
+              explanation: "主句用未來式 will be returned，條件子句動詞為原形 be，屬於 If any defects should be detected 的省略 If 倒裝，故選 Should。"
+            },
+            {
+              id: "g3_q2", type: "mcq", pointId: "g3_p2",
+              prompt: "The regulatory board strictly requires that every electrical enclosure ______ certified for waterproof performance.",
+              sentenceZh: "監管委員會嚴格要求每個電氣外殼都必須通過防水效能認證。",
+              options: ["is", "was", "be", "being"],
+              optionNotes: ["現在式單數（違反 require that 的原形虛擬語氣）", "過去式（錯誤）", "原形 be（省略 should 的虛擬被動式 be certified）", "現在分詞（缺少助動詞）"],
+              answerIndex: 2,
+              explanation: "require that 觸發虛擬語氣，子句必須使用「(should) + 原形動詞」，被動語態即為 be certified。"
+            },
+            {
+              id: "g3_q3", type: "mcq", pointId: "g3_p3",
+              prompt: "The contractor withdrew from the project without ______ notifying the engineering manager in advance.",
+              sentenceZh: "該承包商退出專案，連事先通知一下工程經理都沒有。",
+              options: ["as much as", "so much as", "more than", "as long as"],
+              optionNotes: ["高達……之多（用於數量，不能接動作）", "甚至、哪怕只是（without so much as V-ing 連…都沒有）", "超過（語意不合）", "只要（連接詞，不可接在 without 後）"],
+              answerIndex: 1,
+              explanation: "without so much as + V-ing 是道地的強烈否定片語，意為「連最起碼的……都沒做」。"
+            },
+            {
+              id: "g3_q4", type: "error", pointId: "g3_p1",
+              prompt: "請點選下方句子中唯一文法錯誤的畫線區段：",
+              segments: [
+                { pre: "", text: "Had we received", label: "A" },
+                { pre: " the custom lenses ", text: "on schedule", label: "B" },
+                { pre: ", the optical assembly ", text: "will have been", label: "C" },
+                { pre: " completed ", text: "before Friday", label: "D" }
+              ],
+              tail: ".",
+              answerIndex: 2,
+              correction: "will have been → 應改為 would have been（與過去事實相反的假設主句）",
+              sentenceZh: "要是我們當時準時收到客製化鏡頭，光學組裝早就已經在週五前完成了。",
+              explanation: "Had we received... 是與過去事實相反的假設（If we had received...），主句助動詞必用過去式 would / could / might have + p.p.，不能用 will。"
+            },
+            {
+              id: "g3_q5", type: "error", pointId: "g3_p2",
+              prompt: "請點選下方句子中唯一文法錯誤的畫線區段：",
+              segments: [
+                { pre: "Our legal counsel ", text: "recommended that", label: "A" },
+                { pre: " the overseas distributor ", text: "submits", label: "B" },
+                { pre: " a ", text: "written consent form", label: "C" },
+                { pre: " ", text: "prior to distribution", label: "D" }
+              ],
+              tail: ".",
+              answerIndex: 1,
+              correction: "submits → 應改為 submit（原形動詞）",
+              sentenceZh: "我們的法務顧問建議該海外代理商在分銷前提交書面同意書。",
+              explanation: "recommend that 後方子句需使用省略 should 的虛擬語氣原形動詞 submit，不可隨單數主詞加 s。"
+            },
+            {
+              id: "g3_q6", type: "builder", pointId: "g3_p1",
+              promptZh: "請依正確語序點擊片段，組成：「萬一您對報價有任何疑問，請隨時與我們聯繫。」",
+              tokens: ["Should you", "have any questions", "regarding", "the quotation,", "please feel free", "to contact us."],
+              answerSentence: "Should you have any questions regarding the quotation, please feel free to contact us.",
+              explanation: "以 Should you have... 省略 If 倒裝開頭，後方接逗號與禮貌祈使主句 please feel free to contact us."
+            }
+          ]
+        }
+      };
+
+      /* =========================================================================
+       * 4. PERSISTENT STATE, SHARED CONFIG AUTO-DISCOVERY & GIST SYNC
+       * ========================================================================= */
+      function createDefaultState() {
+        return {
+          version: 1,
+          updatedAt: Date.now(),
+          generatedUnits: {},
+          srs: {},
+          mistakes: {},
+          completedUnits: {},
+          stats: {
+            streak: 1,
+            lastStudyDate: new Date().toISOString().slice(0, 10),
+            xp: 0,
+            quizzesCompleted: 0
+          }
+        };
+      }
+
+      function normalizeUnit(u, fallbackId) {
+        const uid = Number((u && u.unitId) || fallbackId);
+        const meta = getUnitMeta(uid);
+        const rawPoints = Array.isArray(u && u.points) ? u.points : [];
+        const points = rawPoints.map((p, i) => ({
+          id: String((p && p.id) || `g${uid}_p${i + 1}`),
+          title: String((p && p.title) || `核心文法重點 #${i + 1}`).trim(),
+          examTag: String((p && p.examTag) || meta.track.toUpperCase()).trim(),
+          formula: String((p && p.formula) || "").trim(),
+          explanation: String((p && p.explanation) || "").trim(),
+          pitfallWrong: String((p && p.pitfallWrong) || "").trim(),
+          pitfallRight: String((p && p.pitfallRight) || "").trim(),
+          pitfallWhy: String((p && p.pitfallWhy) || "").trim(),
+          exampleEn: String((p && p.exampleEn) || "").trim(),
+          exampleZh: String((p && p.exampleZh) || "").trim(),
+          memoryTip: String((p && p.memoryTip) || "").trim()
+        }));
+
+        const rawQuizzes = Array.isArray(u && u.quizzes) ? u.quizzes : [];
+        const quizzes = rawQuizzes.map((q, i) => {
+          const type = q && ["mcq", "error", "builder"].includes(q.type) ? q.type : "mcq";
+          const base = {
+            id: String((q && q.id) || `g${uid}_q${i + 1}`),
+            type,
+            pointId: String((q && q.pointId) || (points[0] && points[0].id) || `g${uid}_p1`),
+            explanation: String((q && q.explanation) || "").trim()
+          };
+          if (type === "error") {
+            const segs = Array.isArray(q.segments) && q.segments.length >= 2
+              ? q.segments.slice(0, 4).map((s, si) => ({
+                  pre: String((s && s.pre) || ""),
+                  text: String((s && s.text) || ""),
+                  label: String((s && s.label) || ["A", "B", "C", "D"][si])
+                }))
+              : [{ pre: "", text: "Segment A", label: "A" }, { pre: " ", text: "Segment B", label: "B" }];
+            let ans = Number(q.answerIndex);
+            if (isNaN(ans) || ans < 0 || ans >= segs.length) ans = 0;
+            return Object.assign(base, {
+              prompt: String(q.prompt || "請點選下方句子中唯一文法錯誤的畫線區段："),
+              segments: segs,
+              tail: String(q.tail || "."),
+              answerIndex: ans,
+              correction: String(q.correction || "").trim(),
+              sentenceZh: String(q.sentenceZh || "").trim()
+            });
+          }
+          if (type === "builder") {
+            const toks = Array.isArray(q.tokens) && q.tokens.length >= 2
+              ? q.tokens.map((t) => String(t || "").trim()).filter(Boolean)
+              : String(q.answerSentence || "Grammar builds precision.").split(/\s+/);
+            return Object.assign(base, {
+              promptZh: String(q.promptZh || "請依正確英文語序排列以下片段：").trim(),
+              tokens: toks,
+              answerSentence: String(q.answerSentence || toks.join(" ")).trim()
+            });
+          }
+          const opts = Array.isArray(q.options) && q.options.length === 4
+            ? q.options.map((o) => String(o || "").trim())
+            : ["Option A", "Option B", "Option C", "Option D"];
+          const notes = Array.isArray(q.optionNotes) && q.optionNotes.length === 4
+            ? q.optionNotes.map((n) => String(n || "").trim())
+            : ["", "", "", ""];
+          let ans = Number(q.answerIndex);
+          if (isNaN(ans) || ans < 0 || ans > 3) ans = 0;
+          return Object.assign(base, {
+            prompt: String(q.prompt || q.question || "").trim(),
+            sentenceZh: String(q.sentenceZh || "").trim(),
+            options: opts,
+            optionNotes: notes,
+            answerIndex: ans
+          });
+        });
+
+        return {
+          unitId: uid,
+          title: String((u && u.title) || meta.title),
+          track: (u && u.track) || meta.track,
+          trackLabel: (u && u.trackLabel) || meta.trackLabel,
+          summary: String((u && u.summary) || meta.trackLabel),
+          generatedAt: (u && u.generatedAt) || Date.now(),
+          points,
+          quizzes
+        };
+      }
+
+      function normalizeState(raw) {
+        const def = createDefaultState();
+        if (!raw || typeof raw !== "object") return def;
+        const normalizedUnits = {};
+        if (raw.generatedUnits && typeof raw.generatedUnits === "object") {
+          for (const [k, u] of Object.entries(raw.generatedUnits)) {
+            const uid = Number((u && u.unitId) || k);
+            if (!uid || uid <= 3 || !u || !Array.isArray(u.points)) continue;
+            normalizedUnits[uid] = normalizeUnit(u, uid);
+          }
+        }
+        return {
+          version: 1,
+          updatedAt: Number(raw.updatedAt) || Date.now(),
+          generatedUnits: normalizedUnits,
+          srs: raw.srs || {},
+          mistakes: raw.mistakes || {},
+          completedUnits: raw.completedUnits || {},
+          stats: Object.assign({}, def.stats, raw.stats || {})
+        };
+      }
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(GRAMMAR_DATA_KEY);
+          return raw ? normalizeState(JSON.parse(raw)) : createDefaultState();
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      /**
+       * Automatically discovers GitHub Token, Gist ID, and Gemini API Key
+       * already saved by index.html on the same GitHub Pages origin!
+       */
+      function loadSharedConfig() {
+        const cfg = {
+          githubToken: "",
+          gistId: "",
+          geminiApiKey: "",
+          geminiModel: "gemini-3-flash-preview",
+          autoSync: true,
+          lastSyncAt: 0
+        };
+        try {
+          // 1. First scan any existing LexiForge vocab config in localStorage
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || k === GRAMMAR_CFG_KEY || !/lexiforge/i.test(k)) continue;
+            try {
+              const obj = JSON.parse(localStorage.getItem(k) || "{}");
+              if (obj && typeof obj === "object") {
+                if (!cfg.githubToken && obj.githubToken) cfg.githubToken = String(obj.githubToken).trim();
+                if (!cfg.gistId && obj.gistId) cfg.gistId = String(obj.gistId).trim();
+                if (!cfg.geminiApiKey && obj.geminiApiKey) cfg.geminiApiKey = String(obj.geminiApiKey).trim();
+              }
+            } catch (_) {}
+          }
+          // 2. Overlay grammar-specific saved config if present
+          const ownRaw = localStorage.getItem(GRAMMAR_CFG_KEY);
+          if (ownRaw) {
+            const own = JSON.parse(ownRaw);
+            if (own.githubToken) cfg.githubToken = own.githubToken;
+            if (own.gistId) cfg.gistId = own.gistId;
+            if (own.geminiApiKey) cfg.geminiApiKey = own.geminiApiKey;
+            if (own.geminiModel) cfg.geminiModel = own.geminiModel;
+            if (typeof own.autoSync === "boolean") cfg.autoSync = own.autoSync;
+            if (own.lastSyncAt) cfg.lastSyncAt = own.lastSyncAt;
+          }
+        } catch (_) {}
+        return cfg;
+      }
+
+      let appData = loadLocalState();
+      let syncConfig = loadSharedConfig();
+      let autoSyncTimer = null;
+
+      function saveConfig() {
+        try { localStorage.setItem(GRAMMAR_CFG_KEY, JSON.stringify(syncConfig)); } catch (_) {}
+      }
+
+      function updateStreak() {
+        const today = new Date().toISOString().slice(0, 10);
+        if (appData.stats.lastStudyDate === today) return;
+        const prev = new Date(appData.stats.lastStudyDate);
+        const curr = new Date(today);
+        const diff = Math.round((curr - prev) / DAY_MS);
+        appData.stats.streak = diff === 1 ? (appData.stats.streak || 0) + 1 : 1;
+        appData.stats.lastStudyDate = today;
+      }
+
+      function saveLocalData(triggerSync) {
+        updateStreak();
+        appData.updatedAt = Date.now();
+        try { localStorage.setItem(GRAMMAR_DATA_KEY, JSON.stringify(appData)); } catch (_) {}
+        if (triggerSync && syncConfig.autoSync && syncConfig.githubToken && syncConfig.gistId) {
+          scheduleAutoSync();
+        }
+      }
+
+      function setSyncPill(status, text) {
+        const dot = document.getElementById("syncDot");
+        const lbl = document.getElementById("syncStatusText");
+        if (!dot || !lbl) return;
+        lbl.textContent = text;
+        dot.className = "w-2 h-2 rounded-full " + (
+          status === "ok" ? "bg-emerald-500" :
+          status === "syncing" ? "bg-teal-500 animate-pulse" :
+          status === "error" ? "bg-rose-500" : "bg-slate-400"
+        );
+      }
+
+      function mergeStates(local, remote) {
+        const m = createDefaultState();
+        const allUids = new Set([...Object.keys(local.generatedUnits || {}), ...Object.keys(remote.generatedUnits || {})]);
+        allUids.forEach((uid) => {
+          const l = local.generatedUnits[uid];
+          const r = remote.generatedUnits[uid];
+          if (l && !r) m.generatedUnits[uid] = l;
+          else if (!l && r) m.generatedUnits[uid] = r;
+          else m.generatedUnits[uid] = (l.generatedAt || 0) >= (r.generatedAt || 0) ? l : r;
+        });
+
+        const allSrs = new Set([...Object.keys(local.srs || {}), ...Object.keys(remote.srs || {})]);
+        allSrs.forEach((k) => {
+          const l = local.srs[k];
+          const r = remote.srs[k];
+          if (l && !r) m.srs[k] = l;
+          else if (!l && r) m.srs[k] = r;
+          else m.srs[k] = (l.lastReviewed || 0) >= (r.lastReviewed || 0) ? l : r;
+        });
+
+        const allMis = new Set([...Object.keys(local.mistakes || {}), ...Object.keys(remote.mistakes || {})]);
+        allMis.forEach((k) => {
+          const l = local.mistakes[k];
+          const r = remote.mistakes[k];
+          if (l && !r) m.mistakes[k] = l;
+          else if (!l && r) m.mistakes[k] = r;
+          else m.mistakes[k] = (l.lastWrong || 0) >= (r.lastWrong || 0) ? l : r;
+        });
+
+        m.completedUnits = Object.assign({}, remote.completedUnits, local.completedUnits);
+        m.stats = {
+          streak: Math.max(local.stats.streak || 1, remote.stats.streak || 1),
+          lastStudyDate: (local.stats.lastStudyDate || "") >= (remote.stats.lastStudyDate || "")
+            ? local.stats.lastStudyDate : remote.stats.lastStudyDate,
+          xp: Math.max(local.stats.xp || 0, remote.stats.xp || 0),
+          quizzesCompleted: Math.max(local.stats.quizzesCompleted || 0, remote.stats.quizzesCompleted || 0)
+        };
+        m.updatedAt = Math.max(local.updatedAt || 0, remote.updatedAt || 0, Date.now());
+        return m;
+      }
+
+      async function smartSyncGist(silent) {
+        if (!syncConfig.githubToken || !syncConfig.gistId) {
+          setSyncPill("idle", "本機模式");
+          if (!silent) showToast("請先到「☁️ 雲端同步 & 設定」填入 GitHub Token 與 Gist ID。", "warning");
+          return;
+        }
+        setSyncPill("syncing", "同步中...");
+        try {
+          const getRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncConfig.gistId)}`, {
+            headers: {
+              "Authorization": `token ${syncConfig.githubToken}`,
+              "Accept": "application/vnd.github+json"
+            }
+          });
+          if (!getRes.ok) throw new Error(`讀取 Gist 失敗 (HTTP ${getRes.status})`);
+          const gistObj = await getRes.json();
+          const remoteFile = gistObj.files && gistObj.files[GIST_GRAMMAR_FILENAME];
+
+          let merged = appData;
+          if (remoteFile && remoteFile.content) {
+            const remoteData = normalizeState(JSON.parse(remoteFile.content));
+            merged = mergeStates(appData, remoteData);
+          }
+
+          // PATCH ONLY lexiforge-grammar-data.json — leaves vocab file 100% untouched!
+          const patchRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncConfig.gistId)}`, {
+            method: "PATCH",
+            headers: {
+              "Authorization": `token ${syncConfig.githubToken}`,
+              "Accept": "application/vnd.github+json",
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              files: {
+                [GIST_GRAMMAR_FILENAME]: {
+                  content: JSON.stringify(merged, null, 2)
+                }
+              }
+            })
+          });
+          if (!patchRes.ok) throw new Error(`寫入 Gist 失敗 (HTTP ${patchRes.status})`);
+
+          appData = merged;
+          saveLocalData(false);
+          syncConfig.lastSyncAt = Date.now();
+          saveConfig();
+          setSyncPill("ok", "已同步");
+          if (!silent) showToast("☁️ 文法進度已與 GitHub Gist 雙向同步完成！", "success");
+          renderAll();
+        } catch (err) {
+          setSyncPill("error", "同步失敗");
+          if (!silent) showToast(`同步失敗：${err.message}`, "error");
+        }
+      }
+
+      async function createNewGistForGrammar() {
+        if (!syncConfig.githubToken) {
+          showToast("請先貼上具備 gist 權限的 GitHub Token。", "warning");
+          return;
+        }
+        setSyncPill("syncing", "建立 Gist...");
+        try {
+          const res = await fetch("https://api.github.com/gists", {
+            method: "POST",
+            headers: {
+              "Authorization": `token ${syncConfig.githubToken}`,
+              "Accept": "application/vnd.github+json",
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              description: "LexiForge Grammar 100 Cloud Sync",
+              public: false,
+              files: {
+                [GIST_GRAMMAR_FILENAME]: {
+                  content: JSON.stringify(appData, null, 2)
+                }
+              }
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const created = await res.json();
+          syncConfig.gistId = created.id;
+          syncConfig.lastSyncAt = Date.now();
+          saveConfig();
+          setSyncPill("ok", "已同步");
+          showToast("🚀 已建立私密 Gist 並完成首次文法進度上傳！", "success");
+          renderAll();
+        } catch (err) {
+          setSyncPill("error", "建立失敗");
+          showToast(`建立 Gist 失敗：${err.message}`, "error");
+        }
+      }
+
+      function scheduleAutoSync() {
+        if (autoSyncTimer) clearTimeout(autoSyncTimer);
+        setSyncPill("syncing", "準備同步...");
+        autoSyncTimer = setTimeout(() => smartSyncGist(true), 2500);
+      }
+
+      /* =========================================================================
+       * 5. SM-2 SPACED REPETITION ENGINE & DATA ACCESSORS
+       * ========================================================================= */
+      function getUnitData(unitId) {
+        if (BUILTIN_UNITS[unitId]) return BUILTIN_UNITS[unitId];
+        return appData.generatedUnits[unitId] || null;
+      }
+
+      function getAllLoadedPoints() {
+        const list = [];
+        const uids = [1, 2, 3, ...Object.keys(appData.generatedUnits).map(Number).sort((a, b) => a - b)];
+        const seen = new Set();
+        for (const uid of uids) {
+          if (seen.has(uid)) continue;
+          seen.add(uid);
+          const u = getUnitData(uid);
+          if (!u || !Array.isArray(u.points)) continue;
+          for (const p of u.points) {
+            list.push(Object.assign({}, p, { unitId: uid, unitTitle: u.title, track: u.track || getUnitMeta(uid).track }));
+          }
+        }
+        return list;
+      }
+
+      function getAllLoadedQuizzes() {
+        const list = [];
+        const uids = [1, 2, 3, ...Object.keys(appData.generatedUnits).map(Number).sort((a, b) => a - b)];
+        const seen = new Set();
+        for (const uid of uids) {
+          if (seen.has(uid)) continue;
+          seen.add(uid);
+          const u = getUnitData(uid);
+          if (!u || !Array.isArray(u.quizzes)) continue;
+          for (const q of u.quizzes) {
+            list.push(Object.assign({}, q, { unitId: uid, unitTitle: u.title }));
+          }
+        }
+        return list;
+      }
+
+      function getPointById(pid) {
+        return getAllLoadedPoints().find((p) => p.id === pid) || null;
+      }
+
+      function getQuizById(qid) {
+        return getAllLoadedQuizzes().find((q) => q.id === qid) || null;
+      }
+
+      function getSRS(pid) {
+        return appData.srs[pid] || { interval: 0, easeFactor: 2.5, repetitions: 0, nextReviewDate: 0, lastReviewed: 0 };
+      }
+
+      function computeNextSM2(cur, quality) {
+        let interval = cur.interval || 0;
+        let easeFactor = cur.easeFactor || 2.5;
+        let repetitions = cur.repetitions || 0;
+
+        if (quality < 3) {
+          repetitions = 0;
+          interval = 1;
+        } else {
+          if (repetitions === 0) interval = quality === 5 ? 4 : 1;
+          else if (repetitions === 1) interval = quality === 5 ? 8 : quality === 3 ? 3 : 6;
+          else {
+            const mult = quality === 3 ? Math.max(1.2, easeFactor * 0.8) : quality === 5 ? easeFactor * 1.3 : easeFactor;
+            interval = Math.max(1, Math.round(interval * mult));
+          }
+          repetitions += 1;
+        }
+        easeFactor = easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+        if (easeFactor < 1.3) easeFactor = 1.3;
+        easeFactor = Math.round(easeFactor * 100) / 100;
+
+        return {
+          interval,
+          easeFactor,
+          repetitions,
+          nextReviewDate: quality < 3 ? Date.now() + 10 * 60 * 1000 : Date.now() + interval * DAY_MS,
+          lastReviewed: Date.now()
+        };
+      }
+
+      function formatIntervalLabel(cur, quality) {
+        if (quality < 3) return "10 分鐘後";
+        const next = computeNextSM2(cur, quality);
+        if (next.interval < 30) return `${next.interval} 天`;
+        return `${(next.interval / 30).toFixed(1).replace(/\.0$/, "")} 個月`;
+      }
+
+      function getMasteryBadge(pid) {
+        const rec = appData.srs[pid];
+        if (!rec || !rec.lastReviewed) return { label: "未學習", cls: "bg-slate-100 text-slate-600 border-slate-200" };
+        if (rec.repetitions >= 3 && rec.interval >= 14) return { label: `已精通 · ${rec.interval}天`, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        if (rec.nextReviewDate <= Date.now()) return { label: "待複習", cls: "bg-amber-50 text-amber-700 border-amber-200" };
+        return { label: `記憶中 · ${rec.interval}天後`, cls: "bg-teal-50 text-teal-700 border-teal-200" };
+      }
+
+      function getDuePoints() {
+        const now = Date.now();
+        const all = getAllLoadedPoints();
+        const due = all.filter((p) => appData.srs[p.id] && appData.srs[p.id].lastReviewed > 0 && appData.srs[p.id].nextReviewDate <= now);
+        const unseen = all.filter((p) => !appData.srs[p.id] || !appData.srs[p.id].lastReviewed);
+        return [...due, ...unseen.slice(0, 6)];
+      }
+
+      function getStats() {
+        const allPts = getAllLoadedPoints();
+        const loadedUnits = 3 + Object.keys(appData.generatedUnits).length;
+        const now = Date.now();
+        let mastered = 0;
+        let strictDue = 0;
+        for (const p of allPts) {
+          const rec = appData.srs[p.id];
+          if (rec && rec.lastReviewed > 0) {
+            if (rec.repetitions >= 3 && rec.interval >= 14) mastered++;
+            if (rec.nextReviewDate <= now) strictDue++;
+          }
+        }
+        const unseen = allPts.filter((p) => !appData.srs[p.id] || !appData.srs[p.id].lastReviewed).length;
+        const mistakeCount = Object.keys(appData.mistakes).filter((id) => appData.mistakes[id] && appData.mistakes[id].count > 0 && getQuizById(id)).length;
+        return {
+          loadedUnits,
+          unlockedPoints: allPts.length,
+          mastered,
+          dueCount: strictDue + Math.min(6, unseen),
+          mistakeCount,
+          streak: appData.stats.streak || 1,
+          xp: appData.stats.xp || 0
+        };
+      }
+
+      /* =========================================================================
+       * 6. GEMINI AI GENERATOR FOR UNITS 4–100 (WITH EXPONENTIAL BACKOFF)
+       * ========================================================================= */
+      async function callGeminiJSON(promptText, systemText, schema) {
+        const apiKey = syncConfig.geminiApiKey || "";
+        const model = syncConfig.geminiModel || "gemini-3-flash-preview";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: promptText }] }],
+          systemInstruction: { parts: [{ text: systemText }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: schema
+          }
+        };
+
+        let lastErr = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              const errText = await res.text().catch(() => "");
+              throw new Error(`HTTP ${res.status}${res.status === 404 ? "（請至「☁️ 雲端同步 & 設定」切換 Gemini 模型名稱）" : errText ? ` - ${errText.slice(0, 80)}` : ""}`);
+            }
+            const json = await res.json();
+            const raw = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+            if (!raw) throw new Error("AI 回傳內容為空");
+            return JSON.parse(raw);
+          } catch (err) {
+            lastErr = err;
+            if (attempt < 3) {
+              await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
+            }
+          }
+        }
+        throw lastErr || new Error("AI 連線失敗");
+      }
+
+      async function generateGrammarUnit(unitId) {
+        const meta = getUnitMeta(unitId);
+        ui.generatingUnitId = unitId;
+        ui.generationError = null;
+        renderAll();
+
+        const sys = `You are a world-class English grammar architect specializing in TOEIC, TOEFL, IELTS, and engineering/business communication for Traditional Chinese (繁體中文) learners.
+Generate ONE complete, high-precision Grammar Unit with:
+1. summary: Concise Traditional Chinese overview of why this grammar matters in exams & work.
+2. points: EXACTLY 3 structured grammar mastery points (ids: "g${unitId}_p1", "g${unitId}_p2", "g${unitId}_p3"). Each MUST have:
+   - title, examTag, formula (clear structural pattern), explanation (Traditional Chinese),
+   - pitfallWrong (a realistic common mistake sentence in English), pitfallRight (the corrected English sentence), pitfallWhy (why it's wrong in Traditional Chinese),
+   - exampleEn (realistic business/engineering/academic English sentence), exampleZh (Traditional Chinese), memoryTip (concise Traditional Chinese mnemonic).
+3. quizzes: EXACTLY 6 interactive questions (ids: "g${unitId}_q1" to "g${unitId}_q6") covering all 3 points:
+   - 3 questions of type "mcq": fill-in-the-blank with "______", 4 options, 4 optionNotes (explaining each option in Traditional Chinese), answerIndex (0-3), sentenceZh, explanation.
+   - 2 questions of type "error": error-spotting sentence split into 4 segments [{pre, text, label:"A".."D"}] + tail, where ONLY segment[answerIndex] has a clear grammar error, plus correction (Traditional Chinese), sentenceZh, explanation.
+   - 1 question of type "builder": sentence reconstruction with promptZh (Traditional Chinese meaning to build), tokens (5-7 ordered English phrase chunks that join with single spaces to form answerSentence), answerSentence, explanation.`;
+
+        const schema = {
+          type: "OBJECT",
+          properties: {
+            summary: { type: "STRING" },
+            points: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  id: { type: "STRING" },
+                  title: { type: "STRING" },
+                  examTag: { type: "STRING" },
+                  formula: { type: "STRING" },
+                  explanation: { type: "STRING" },
+                  pitfallWrong: { type: "STRING" },
+                  pitfallRight: { type: "STRING" },
+                  pitfallWhy: { type: "STRING" },
+                  exampleEn: { type: "STRING" },
+                  exampleZh: { type: "STRING" },
+                  memoryTip: { type: "STRING" }
+                },
+                required: ["id", "title", "examTag", "formula", "explanation", "pitfallWrong", "pitfallRight", "pitfallWhy", "exampleEn", "exampleZh", "memoryTip"]
+              }
+            },
+            quizzes: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  id: { type: "STRING" },
+                  type: { type: "STRING" },
+                  pointId: { type: "STRING" },
+                  prompt: { type: "STRING" },
+                  promptZh: { type: "STRING" },
+                  sentenceZh: { type: "STRING" },
+                  options: { type: "ARRAY", items: { type: "STRING" } },
+                  optionNotes: { type: "ARRAY", items: { type: "STRING" } },
+                  segments: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        pre: { type: "STRING" },
+                        text: { type: "STRING" },
+                        label: { type: "STRING" }
+                      },
+                      required: ["pre", "text", "label"]
+                    }
+                  },
+                  tail: { type: "STRING" },
+                  correction: { type: "STRING" },
+                  tokens: { type: "ARRAY", items: { type: "STRING" } },
+                  answerSentence: { type: "STRING" },
+                  answerIndex: { type: "INTEGER" },
+                  explanation: { type: "STRING" }
+                },
+                required: ["id", "type", "pointId", "explanation"]
+              }
+            }
+          },
+          required: ["summary", "points", "quizzes"]
+        };
+
+        try {
+          const parsed = await callGeminiJSON(
+            `Generate Grammar Unit ${unitId}/100: Track=${meta.trackLabel}, Title=${meta.title}. Provide 3 grammar points and 6 diverse quizzes (3 mcq, 2 error, 1 builder).`,
+            sys,
+            schema
+          );
+          const normalized = normalizeUnit(Object.assign({}, parsed, {
+            unitId,
+            title: meta.title,
+            track: meta.track,
+            trackLabel: meta.trackLabel,
+            generatedAt: Date.now()
+          }), unitId);
+          if (!normalized.points.length || !normalized.quizzes.length) {
+            throw new Error("AI 回傳的文法單元結構不完整");
+          }
+          appData.generatedUnits[unitId] = normalized;
+          ui.generatingUnitId = null;
+          ui.generationError = null;
+          ui.unitSubMode = "study";
+          saveLocalData(true);
+          showToast(`✨ 文法單元 ${unitId} 已成功生成並儲存！`, "success");
+          renderAll();
+        } catch (err) {
+          ui.generatingUnitId = null;
+          ui.generationError = err.message || "生成失敗";
+          showToast(`生成未完成：${ui.generationError}`, "error");
+          renderAll();
+        }
+      }
+
+      /* =========================================================================
+       * 7. UI STATE & INTERACTIVE QUIZ / SRS RUNTIME
+       * ========================================================================= */
+      const ui = {
+        activeTab: "map", // 'map' | 'srs' | 'cheatsheet' | 'mistakes' | 'sync'
+        selectedUnitId: null,
+        unitSubMode: "study", // 'study' | 'quiz'
+        trackFilter: "all",
+        statusFilter: "all",
+        rangePage: 0, // 0..3 (25 units per page)
+        searchQuery: "",
+        cheatSearch: "",
+        cheatTrack: "all",
+        speechRate: 1.0,
+        generatingUnitId: null,
+        generationError: null,
+        quiz: {
+          active: false, title: "", sourceUnitId: null, items: [],
+          currentIndex: 0, answered: false, isCorrect: false, selectedOption: null,
+          builderPool: [], builderSelected: [],
+          correctCount: 0, wrongQuizIds: [], finished: false
+        },
+        srsSession: {
+          queue: [], currentIndex: 0, revealed: false, reviewedThisSession: 0, practiceAllMode: false
+        }
+      };
+
+      function prepareBuilderTokens() {
+        const q = ui.quiz.items[ui.quiz.currentIndex];
+        if (!q || q.type !== "builder") {
+          ui.quiz.builderPool = [];
+          ui.quiz.builderSelected = [];
+          return;
+        }
+        const indexed = q.tokens.map((text, idx) => ({ idx, text }));
+        for (let i = indexed.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+        }
+        if (indexed.length > 2 && indexed.every((t, i) => t.idx === i)) {
+          [indexed[0], indexed[1]] = [indexed[1], indexed[0]];
+        }
+        ui.quiz.builderPool = indexed;
+        ui.quiz.builderSelected = [];
+      }
+
+      function startQuiz(quizzesList, title, sourceUnitId, filterType) {
+        let pool = (Array.isArray(quizzesList) ? quizzesList : []).slice();
+        if (filterType && filterType !== "all") pool = pool.filter((q) => q.type === filterType);
+        if (!pool.length) {
+          showToast("目前篩選條件沒有可測驗的題目。", "warning");
+          return;
+        }
+        const prepared = pool.map((q) => {
+          if (q.type === "mcq") {
+            const paired = q.options.map((text, i) => ({
+              text,
+              note: (q.optionNotes && q.optionNotes[i]) || "",
+              isCorrect: i === q.answerIndex
+            }));
+            for (let i = paired.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [paired[i], paired[j]] = [paired[j], paired[i]];
+            }
+            return Object.assign({}, q, {
+              options: paired.map((p) => p.text),
+              optionNotes: paired.map((p) => p.note),
+              answerIndex: Math.max(0, paired.findIndex((p) => p.isCorrect))
+            });
+          }
+          return Object.assign({}, q);
+        });
+
+        ui.quiz = {
+          active: true, title, sourceUnitId, items: prepared,
+          currentIndex: 0, answered: false, isCorrect: false, selectedOption: null,
+          builderPool: [], builderSelected: [],
+          correctCount: 0, wrongQuizIds: [], finished: false
+        };
+        prepareBuilderTokens();
+        if (typeof sourceUnitId === "number") {
+          ui.selectedUnitId = sourceUnitId;
+          ui.unitSubMode = "quiz";
+          ui.activeTab = "map";
+        }
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function recordAnswer(item, isCorrect) {
+        ui.quiz.answered = true;
+        ui.quiz.isCorrect = isCorrect;
+        if (isCorrect) {
+          ui.quiz.correctCount += 1;
+          appData.stats.xp = (appData.stats.xp || 0) + 12;
+          if (item.pointId) appData.srs[item.pointId] = computeNextSM2(getSRS(item.pointId), 4);
+        } else {
+          ui.quiz.wrongQuizIds.push(item.id);
+          const prev = appData.mistakes[item.id] || { count: 0, lastWrong: 0 };
+          appData.mistakes[item.id] = { count: prev.count + 1, lastWrong: Date.now() };
+          if (item.pointId) appData.srs[item.pointId] = computeNextSM2(getSRS(item.pointId), 1);
+        }
+        saveLocalData(true);
+        renderAll();
+      }
+
+      function submitMCQ(idx) {
+        if (ui.quiz.answered || ui.quiz.finished) return;
+        const item = ui.quiz.items[ui.quiz.currentIndex];
+        ui.quiz.selectedOption = idx;
+        recordAnswer(item, idx === item.answerIndex);
+      }
+
+      function submitErrorSpot(idx) {
+        if (ui.quiz.answered || ui.quiz.finished) return;
+        const item = ui.quiz.items[ui.quiz.currentIndex];
+        ui.quiz.selectedOption = idx;
+        recordAnswer(item, idx === item.answerIndex);
+      }
+
+      function pickToken(tokIdx) {
+        if (ui.quiz.answered) return;
+        const pos = ui.quiz.builderPool.findIndex((t) => t.idx === tokIdx);
+        if (pos < 0) return;
+        const [tok] = ui.quiz.builderPool.splice(pos, 1);
+        ui.quiz.builderSelected.push(tok);
+        renderAll();
+      }
+
+      function unpickToken(tokIdx) {
+        if (ui.quiz.answered) return;
+        const pos = ui.quiz.builderSelected.findIndex((t) => t.idx === tokIdx);
+        if (pos < 0) return;
+        const [tok] = ui.quiz.builderSelected.splice(pos, 1);
+        ui.quiz.builderPool.push(tok);
+        renderAll();
+      }
+
+      function hintToken() {
+        if (ui.quiz.answered) return;
+        let correctPrefix = 0;
+        while (correctPrefix < ui.quiz.builderSelected.length && ui.quiz.builderSelected[correctPrefix].idx === correctPrefix) {
+          correctPrefix++;
+        }
+        while (ui.quiz.builderSelected.length > correctPrefix) {
+          ui.quiz.builderPool.push(ui.quiz.builderSelected.pop());
+        }
+        const nextPos = ui.quiz.builderPool.findIndex((t) => t.idx === correctPrefix);
+        if (nextPos >= 0) {
+          const [tok] = ui.quiz.builderPool.splice(nextPos, 1);
+          ui.quiz.builderSelected.push(tok);
+        }
+        renderAll();
+      }
+
+      function clearTokens() {
+        if (ui.quiz.answered) return;
+        while (ui.quiz.builderSelected.length) ui.quiz.builderPool.push(ui.quiz.builderSelected.pop());
+        renderAll();
+      }
+
+      function submitBuilder() {
+        if (ui.quiz.answered || ui.quiz.finished) return;
+        const item = ui.quiz.items[ui.quiz.currentIndex];
+        const norm = (s) => String(s || "").replace(/\s+([.,!?;:])/g, "$1").replace(/\s+/g, " ").trim().toLowerCase();
+        const userSent = ui.quiz.builderSelected.map((t) => t.text).join(" ");
+        recordAnswer(item, norm(userSent) === norm(item.answerSentence));
+      }
+
+      function nextQuestion() {
+        if (ui.quiz.currentIndex + 1 < ui.quiz.items.length) {
+          ui.quiz.currentIndex += 1;
+          ui.quiz.answered = false;
+          ui.quiz.isCorrect = false;
+          ui.quiz.selectedOption = null;
+          prepareBuilderTokens();
+        } else {
+          ui.quiz.finished = true;
+          appData.stats.quizzesCompleted = (appData.stats.quizzesCompleted || 0) + 1;
+          appData.stats.xp = (appData.stats.xp || 0) + 30;
+          if (typeof ui.quiz.sourceUnitId === "number") {
+            appData.completedUnits[ui.quiz.sourceUnitId] = Date.now();
+          }
+          saveLocalData(true);
+        }
+        renderAll();
+      }
+
+      function initSRSSession(practiceAll) {
+        ui.srsSession = {
+          queue: practiceAll ? getAllLoadedPoints() : getDuePoints(),
+          currentIndex: 0,
+          revealed: false,
+          reviewedThisSession: 0,
+          practiceAllMode: !!practiceAll
+        };
+        renderAll();
+      }
+
+      function rateSRS(quality) {
+        const p = ui.srsSession.queue[ui.srsSession.currentIndex];
+        if (!p) return;
+        appData.srs[p.id] = computeNextSM2(getSRS(p.id), quality);
+        appData.stats.xp = (appData.stats.xp || 0) + (quality >= 3 ? 10 : 4);
+        if (quality < 3) ui.srsSession.queue.push(p);
+        ui.srsSession.reviewedThisSession += 1;
+        ui.srsSession.currentIndex += 1;
+        ui.srsSession.revealed = false;
+        saveLocalData(true);
+        renderAll();
+      }
+
+      /* =========================================================================
+       * 8. UTILITIES (ESCAPE, SPEECH, CLIPBOARD, TOAST, EXPORT/IMPORT)
+       * ========================================================================= */
+      function esc(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function speakText(text) {
+        if (!("speechSynthesis" in window)) {
+          showToast("此瀏覽器不支援語音朗讀。", "warning");
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "en-US";
+          u.rate = ui.speechRate;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      function copyTextFallback(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("已複製到剪貼簿！", "success");
+        } catch (_) {
+          showToast("複製失敗，請手動選取複製。", "warning");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function showToast(msg, type) {
+        const box = document.getElementById("toastContainer");
+        const el = document.createElement("div");
+        const cls = {
+          success: "bg-emerald-600 text-white",
+          error: "bg-rose-600 text-white",
+          warning: "bg-amber-600 text-white",
+          info: "bg-slate-800 text-white"
+        }[type || "info"];
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold animate-fade ${cls}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /* =========================================================================
+       * 9. RENDERING ENGINE
+       * ========================================================================= */
+      function renderAll() {
+        const stats = getStats();
+        document.querySelectorAll(".nav-tab").forEach((btn) => {
+          const active = btn.dataset.tab === ui.activeTab;
+          btn.className = `nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+            active ? "bg-teal-50 text-teal-800 ring-1 ring-teal-200 shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`;
+        });
+        const dueEl = document.getElementById("navDueBadge");
+        const misEl = document.getElementById("navMistakeBadge");
+        if (dueEl) dueEl.textContent = stats.dueCount;
+        if (misEl) misEl.textContent = stats.mistakeCount;
+
+        const main = document.getElementById("appMain");
+        if (ui.activeTab === "map") {
+          main.innerHTML = ui.selectedUnitId !== null ? renderUnitWorkspace(ui.selectedUnitId) : renderMapDashboard(stats);
+        } else if (ui.activeTab === "srs") {
+          main.innerHTML = renderSRSTab(stats);
+        } else if (ui.activeTab === "cheatsheet") {
+          main.innerHTML = renderCheatSheetTab();
+        } else if (ui.activeTab === "mistakes") {
+          main.innerHTML = renderMistakesTab();
+        } else if (ui.activeTab === "sync") {
+          main.innerHTML = renderSyncTab(stats);
+        }
+        bindEvents();
+      }
+
+      /* ---------------- VIEW 1A: 100-UNIT GRAMMAR MAP ---------------- */
+      function renderMapDashboard(stats) {
+        const q = ui.searchQuery.trim().toLowerCase();
+        const startU = ui.rangePage * 25 + 1;
+        const endU = startU + 24;
+
+        const filtered = ALL_UNIT_METAS.filter((m) => {
+          if (ui.trackFilter !== "all" && m.track !== ui.trackFilter) return false;
+          const loaded = !!getUnitData(m.unitId);
+          if (ui.statusFilter === "loaded" && !loaded) return false;
+          if (ui.statusFilter === "unloaded" && loaded) return false;
+          if (q) {
+            const hitTitle = m.title.toLowerCase().includes(q) || `unit ${m.unitId}`.includes(q) || `單元 ${m.unitId}`.includes(q) || String(m.unitId) === q;
+            const u = getUnitData(m.unitId);
+            const hitPt = u && u.points.some((p) => p.title.toLowerCase().includes(q) || p.formula.toLowerCase().includes(q));
+            return hitTitle || hitPt;
+          }
+          return true;
+        });
+
+        const usePaging = !q && ui.statusFilter === "all" && ui.trackFilter === "all";
+        const list = usePaging ? filtered.filter((m) => m.unitId >= startU && m.unitId <= endU) : filtered;
+        const pctLoaded = Math.max(3, Math.round((stats.loadedUnits / 100) * 100));
+
+        return `
+          <div class="space-y-5 animate-fade">
+            <!-- KPI Row -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
+                <div class="text-xs font-bold text-slate-500">已解鎖文法單元</div>
+                <div class="mt-1.5 flex items-baseline gap-1">
+                  <span class="text-2xl sm:text-3xl font-extrabold text-teal-700">${stats.loadedUnits}</span>
+                  <span class="text-xs text-slate-400">/ 100 單元</span>
+                </div>
+                <div class="mt-2 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-teal-600 h-1.5 rounded-full" style="width:${pctLoaded}%"></div>
+                </div>
+              </div>
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
+                <div class="text-xs font-bold text-slate-500">已精通核心公式</div>
+                <div class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-emerald-600">${stats.mastered}</div>
+                <div class="mt-1 text-[11px] text-slate-500">共 ${stats.unlockedPoints} 個重點已載入</div>
+              </div>
+              <div id="kpiGoSRS" class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs cursor-pointer card-hover">
+                <div class="text-xs font-bold text-slate-500">今日文法 SRS 複習</div>
+                <div class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-amber-600">${stats.dueCount}</div>
+                <div class="mt-1 text-[11px] font-bold text-teal-600">主動糾錯回憶練習 →</div>
+              </div>
+              <div id="kpiGoMistakes" class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs cursor-pointer card-hover">
+                <div class="text-xs font-bold text-slate-500">文法錯題強化</div>
+                <div class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-rose-600">${stats.mistakeCount}</div>
+                <div class="mt-1 text-[11px] font-bold text-rose-600">連續 ${stats.streak} 天 · ${stats.xp} XP</div>
+              </div>
+            </section>
+
+            <!-- Hero Banner -->
+            <section class="bg-gradient-to-r from-teal-700 via-emerald-600 to-cyan-600 rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="space-y-1.5 max-w-2xl">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold">📐 獨立雙頁架構 · 與單字系統共用同一個 GitHub Gist</span>
+                <h1 class="text-lg sm:text-2xl font-extrabold">公式圖解 × 地雷對比 (❌ vs ✅) × 三重互動測驗</h1>
+                <p class="text-xs sm:text-sm text-teal-50 leading-relaxed">
+                  整合<strong>語境填空選擇、病句抓錯（Error Spotting）、句型重組建造器（Sentence Builder）</strong>與主動糾錯式 SM-2 複習。單元 1–3 開箱即學，單元 4–100 支援 Gemini AI 一鍵生成！
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button data-open-unit="1" class="px-3.5 py-2.5 rounded-xl bg-white text-teal-800 font-extrabold text-xs sm:text-sm hover:bg-teal-50 shadow-sm">單元 1 時態</button>
+                <button data-open-unit="2" class="px-3.5 py-2.5 rounded-xl bg-white/15 border border-white/30 text-white font-extrabold text-xs sm:text-sm hover:bg-white/25">單元 2 分詞</button>
+                <button data-open-unit="3" class="px-3.5 py-2.5 rounded-xl bg-amber-300 text-amber-950 font-extrabold text-xs sm:text-sm hover:bg-amber-200 shadow-sm">單元 3 倒裝假設</button>
+              </div>
+            </section>
+
+            <!-- Filters -->
+            <section class="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3 shadow-xs">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-1.5">
+                  ${[
+                    ["all", "全部 100 單元", "bg-slate-900 text-white", "bg-slate-100 text-slate-600"],
+                    ["core", "1–25 核心句構", "bg-indigo-600 text-white", "bg-indigo-50 text-indigo-700"],
+                    ["toeic", "26–50 多益商務", "bg-emerald-600 text-white", "bg-emerald-50 text-emerald-700"],
+                    ["toefl", "51–75 托福長難句", "bg-sky-600 text-white", "bg-sky-50 text-sky-700"],
+                    ["ielts", "76–100 雅思修辭", "bg-violet-600 text-white", "bg-violet-50 text-violet-700"]
+                  ].map(([k, lbl, act, idle]) => `
+                    <button data-track="${k}" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${ui.trackFilter === k ? act : idle}">${lbl}</button>
+                  `).join("")}
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="mapSearchInput" type="text" value="${esc(ui.searchQuery)}" placeholder="搜尋文法（如 倒裝、分詞、假設）..." class="flex-1 sm:w-60 px-3 py-1.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+                  <select id="statusSelect" class="px-2.5 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-white font-semibold text-slate-700">
+                    <option value="all" ${ui.statusFilter === "all" ? "selected" : ""}>全部狀態</option>
+                    <option value="loaded" ${ui.statusFilter === "loaded" ? "selected" : ""}>已解鎖</option>
+                    <option value="unloaded" ${ui.statusFilter === "unloaded" ? "selected" : ""}>待 AI 生成</option>
+                  </select>
+                </div>
+              </div>
+              ${usePaging ? `
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-slate-400 mr-1">區間：</span>
+                  ${[[0, "1–25 核心句構"], [1, "26–50 多益商務"], [2, "51–75 托福長難句"], [3, "76–100 雅思修辭"]].map(([idx, lbl]) => `
+                    <button data-range="${idx}" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ui.rangePage === idx ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-teal-50"}">${lbl}</button>
+                  `).join("")}
+                </div>
+              ` : ""}
+            </section>
+
+            <!-- 100-Unit Grid -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              ${list.map((meta) => {
+                const u = getUnitData(meta.unitId);
+                const t = TRACKS[meta.track];
+                const isLoaded = !!u;
+                let reviewed = 0;
+                if (isLoaded) u.points.forEach((p) => { if (appData.srs[p.id] && appData.srs[p.id].lastReviewed) reviewed++; });
+                const totalPts = isLoaded ? u.points.length : 3;
+                const pct = isLoaded && totalPts ? Math.round((reviewed / totalPts) * 100) : 0;
+                const done = !!appData.completedUnits[meta.unitId];
+                return `
+                  <button data-open-unit="${meta.unitId}" class="text-left bg-white rounded-2xl p-4 border ${isLoaded ? "border-teal-200 ring-1 ring-teal-50" : "border-slate-200/80"} card-hover flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                          <span class="w-2 h-2 rounded-full ${t.accentBar}"></span>Unit ${String(meta.unitId).padStart(3, "0")}
+                        </span>
+                        ${isLoaded
+                          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${done ? "bg-emerald-100 text-emerald-800" : "bg-teal-50 text-teal-700 border border-teal-200"}">${done ? "✓ 已完測" : `已就緒 · ${u.quizzes.length}題`}</span>`
+                          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">✨ AI 可生成</span>`}
+                      </div>
+                      <h3 class="font-bold text-slate-900 text-sm leading-snug line-clamp-2">${esc(meta.title)}</h3>
+                      <span class="inline-block mt-2 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${t.badgeClass}">${t.shortName}</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100">
+                      ${isLoaded ? `
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+                          <span>重點記憶 ${reviewed}/${totalPts}</span>
+                          <span class="font-bold text-teal-600">${pct}%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"><div class="bg-teal-600 h-1.5 rounded-full" style="width:${pct}%"></div></div>
+                      ` : `<div class="text-[11px] text-slate-400 flex justify-between"><span>3 大公式＋6 題實戰測驗</span><span class="text-teal-600 font-bold">點此解鎖 →</span></div>`}
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </section>
+          </div>
+        `;
+      }
+
+      /* ---------------- VIEW 1B: INSIDE A GRAMMAR UNIT ---------------- */
+      function renderUnitWorkspace(unitId) {
+        const meta = getUnitMeta(unitId);
+        const t = TRACKS[meta.track];
+        const unitObj = getUnitData(unitId);
+
+        const topBar = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="backToMapBtn" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-xs sm:text-sm font-bold shadow-xs">← 返回文法地圖</button>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${t.badgeClass}">Unit ${unitId} · ${t.shortName}</span>
+            </div>
+            ${unitObj ? `
+              <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start sm:self-auto">
+                <button data-submode="study" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${ui.unitSubMode === "study" ? "bg-white text-teal-700 shadow-xs" : "text-slate-600"}">📘 文法精講 (${unitObj.points.length})</button>
+                <button data-submode="quiz" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${ui.unitSubMode === "quiz" ? "bg-white text-teal-700 shadow-xs" : "text-slate-600"}">🎯 多元實戰測驗 (${unitObj.quizzes.length})</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+
+        if (!unitObj) {
+          const isGen = ui.generatingUnitId === unitId;
+          return `
+            <div class="max-w-xl mx-auto animate-fade">
+              ${topBar}
+              <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center space-y-5 shadow-sm">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center text-3xl shadow-md">📐</div>
+                <div>
+                  <p class="text-xs font-bold text-teal-600">${esc(meta.trackLabel)}</p>
+                  <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">文法單元 ${unitId}：${esc(meta.title)}</h2>
+                  <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                    點擊下方按鈕由 Gemini AI（<code>${esc(syncConfig.geminiModel)}</code>）即時建構本單元 <strong>3 大核心公式、常見誤寫對比 (❌ vs ✅)、速記口訣與 6 題多元測驗（填空選擇＋病句抓錯＋句型重組）</strong>，並自動同步至 GitHub Gist。
+                  </p>
+                </div>
+                ${ui.generationError ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(ui.generationError)}</div>` : ""}
+                ${isGen ? `
+                  <div class="py-4 space-y-2.5">
+                    <div class="w-9 h-9 mx-auto border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin"></div>
+                    <p class="text-sm font-bold text-teal-700">✨ 正在建構文法單元 ${unitId} 的公式、地雷對比與 3 種實戰題型...</p>
+                  </div>
+                ` : `
+                  <button id="btnGenUnit" data-gen-unit="${unitId}" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold text-sm shadow-md transition-all">
+                    ✨ AI 即時生成本文法單元講義與測驗
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="space-y-4 animate-fade">
+            ${topBar}
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base sm:text-xl font-extrabold text-slate-900">文法單元 ${unitId}：${esc(unitObj.title)}</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${esc(unitObj.summary || meta.trackLabel)}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${unitId > 1 ? `<button data-open-unit="${unitId - 1}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">← 上一單元</button>` : ""}
+                ${unitId < 100 ? `<button data-open-unit="${unitId + 1}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">下一單元 →</button>` : ""}
+              </div>
+            </div>
+            ${ui.unitSubMode === "study" ? renderStudyView(unitObj) : renderQuizPanel(unitObj)}
+          </div>
+        `;
+      }
+
+      function renderStudyView(unitObj) {
+        return `
+          <div class="space-y-4">
+            ${unitObj.points.map((p, idx) => {
+              const m = getMasteryBadge(p.id);
+              return `
+                <article class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-br from-white to-teal-50/40">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold">重點 ${idx + 1} / ${unitObj.points.length}</span>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">${esc(p.examTag)}</span>
+                        <span class="px-2.5 py-0.5 rounded-lg border text-xs font-semibold ${m.cls}">${m.label}</span>
+                      </div>
+                      <button data-mark-point="${esc(p.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">✓ 標記掌握並排入 SRS</button>
+                    </div>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${esc(p.title)}</h3>
+                    ${p.formula ? `
+                      <div class="mt-3 px-4 py-3 rounded-2xl bg-slate-900 text-teal-200 font-mono text-xs sm:text-sm font-bold leading-relaxed shadow-inner">
+                        📐 公式：${esc(p.formula)}
+                      </div>
+                    ` : ""}
+                  </div>
+
+                  <div class="p-5 sm:p-6 space-y-4">
+                    <p class="text-sm sm:text-base text-slate-800 leading-relaxed">${esc(p.explanation)}</p>
+
+                    ${(p.pitfallWrong || p.pitfallRight) ? `
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="rounded-2xl bg-rose-50/80 border border-rose-200 p-4 space-y-1">
+                          <span class="inline-block px-2 py-0.5 rounded bg-rose-200/80 text-rose-900 text-[11px] font-extrabold">❌ 常見地雷誤寫</span>
+                          <p class="text-xs sm:text-sm font-bold text-rose-950 leading-relaxed">${esc(p.pitfallWrong)}</p>
+                        </div>
+                        <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-4 space-y-1">
+                          <span class="inline-block px-2 py-0.5 rounded bg-emerald-200/80 text-emerald-900 text-[11px] font-extrabold">✅ 正確道地寫法</span>
+                          <p class="text-xs sm:text-sm font-bold text-emerald-950 leading-relaxed">${esc(p.pitfallRight)}</p>
+                        </div>
+                      </div>
+                      ${p.pitfallWhy ? `<p class="text-xs sm:text-sm text-rose-900 bg-rose-50/50 border border-rose-100 rounded-xl px-3.5 py-2.5"><strong>⚠️ 避坑解析：</strong>${esc(p.pitfallWhy)}</p>` : ""}
+                    ` : ""}
+
+                    ${p.memoryTip ? `
+                      <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs sm:text-sm text-amber-950 font-semibold leading-relaxed">
+                        💡 <strong>速記口訣：</strong>${esc(p.memoryTip)}
+                      </div>
+                    ` : ""}
+
+                    ${p.exampleEn ? `
+                      <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <span class="text-xs font-bold text-slate-500">檢定與職場實戰例句</span>
+                          <button data-speak="${esc(p.exampleEn)}" class="text-xs font-bold text-teal-700 hover:underline">🔊 朗讀整句</button>
+                        </div>
+                        <p class="text-sm sm:text-base font-semibold text-slate-900">${esc(p.exampleEn)}</p>
+                        <p class="text-xs sm:text-sm text-slate-600">${esc(p.exampleZh)}</p>
+                      </div>
+                    ` : ""}
+                  </div>
+                </article>
+              `;
+            }).join("")}
+
+            <div class="bg-gradient-to-r from-teal-600 to-emerald-600 rounded-2xl p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+              <div>
+                <h4 class="font-extrabold text-base">讀完本單元 ${unitObj.points.length} 個核心重點了嗎？</h4>
+                <p class="text-xs text-teal-50 mt-0.5">立刻透過「填空選擇＋病句抓錯＋句型重組」3 種題型檢測吸收度！</p>
+              </div>
+              <button data-start-quiz="${unitObj.unitId}" data-qtype="all" class="px-5 py-3 rounded-xl bg-white text-teal-800 font-extrabold text-sm hover:bg-teal-50 shrink-0 shadow-sm">
+                🎯 開始綜合實戰測驗 (${unitObj.quizzes.length} 題)
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderQuizPanel(unitObj) {
+        if (ui.quiz.active && ui.quiz.sourceUnitId === unitObj.unitId) return renderActiveQuizCard();
+        const mcqCnt = unitObj.quizzes.filter((q) => q.type === "mcq").length;
+        const errCnt = unitObj.quizzes.filter((q) => q.type === "error").length;
+        const bldCnt = unitObj.quizzes.filter((q) => q.type === "builder").length;
+
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 max-w-2xl mx-auto text-center space-y-5 shadow-sm">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-2xl">🎯</div>
+            <div>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">文法單元 ${unitObj.unitId} 三重實戰測驗</h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1.5">結合被動辨識與主動造句！答錯自動收錄至「錯題強化本」並更新 SM-2 排程。</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+              <div class="p-3 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-100">🎯 填空選擇<div class="text-lg font-extrabold mt-0.5">${mcqCnt} 題</div></div>
+              <div class="p-3 rounded-2xl bg-rose-50 text-rose-800 border border-rose-100">🔍 病句抓錯<div class="text-lg font-extrabold mt-0.5">${errCnt} 題</div></div>
+              <div class="p-3 rounded-2xl bg-teal-50 text-teal-800 border border-teal-100">🧩 句型重組<div class="text-lg font-extrabold mt-0.5">${bldCnt} 題</div></div>
+            </div>
+            <button data-start-quiz="${unitObj.unitId}" data-qtype="all" class="px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-sm">🚀 開始完整綜合測驗 (${unitObj.quizzes.length} 題)</button>
+            <div class="flex flex-wrap justify-center gap-2">
+              ${mcqCnt ? `<button data-start-quiz="${unitObj.unitId}" data-qtype="mcq" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 text-xs font-bold">只練填空 (${mcqCnt})</button>` : ""}
+              ${errCnt ? `<button data-start-quiz="${unitObj.unitId}" data-qtype="error" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 text-xs font-bold">只練抓錯 (${errCnt})</button>` : ""}
+              ${bldCnt ? `<button data-start-quiz="${unitObj.unitId}" data-qtype="builder" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 text-xs font-bold">只練重組 (${bldCnt})</button>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderActiveQuizCard() {
+        const gq = ui.quiz;
+        if (gq.finished) {
+          const total = gq.items.length;
+          const pct = total ? Math.round((gq.correctCount / total) * 100) : 0;
+          return `
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 max-w-2xl mx-auto space-y-5 shadow-sm animate-fade">
+              <div class="text-center space-y-1.5">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${pct >= 80 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">測驗完成 · ${esc(gq.title)}</span>
+                <h3 class="text-3xl font-extrabold text-slate-900">${pct}% 正確率</h3>
+                <p class="text-xs sm:text-sm text-slate-600">答對 ${gq.correctCount} / ${total} 題 · 已更新 SM-2 排程並自動同步</p>
+              </div>
+              ${gq.wrongQuizIds.length === 0
+                ? `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center text-emerald-800 font-bold text-sm">🏆 滿分通關！文法結構完全掌握！</div>`
+                : `<div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-center text-rose-800 font-bold text-xs sm:text-sm">本輪有 ${gq.wrongQuizIds.length} 題答錯，已自動收錄至「🔥 錯題強化」。</div>`}
+              <div class="flex flex-wrap justify-center gap-2.5">
+                ${gq.wrongQuizIds.length ? `<button id="retryWrongQuizBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">🔥 重測錯題 (${gq.wrongQuizIds.length})</button>` : ""}
+                <button id="restartQuizBtn" class="px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm">🔄 再考一次</button>
+                <button id="exitQuizBtn" class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-sm">返回精講</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const item = gq.items[gq.currentIndex];
+        const answered = gq.answered;
+        const isCorrect = gq.isCorrect;
+        const pct = Math.round(((gq.currentIndex + (answered ? 1 : 0)) / gq.items.length) * 100);
+        const badges = {
+          mcq: { text: "🎯 實戰填空選擇", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+          error: { text: "🔍 病句抓錯（點選錯誤處）", cls: "bg-rose-50 text-rose-700 border-rose-200" },
+          builder: { text: "🧩 句型語序重組建造器", cls: "bg-teal-50 text-teal-700 border-teal-200" }
+        };
+        const badge = badges[item.type] || badges.mcq;
+        const linkedPoint = item.pointId ? getPointById(item.pointId) : null;
+
+        let bodyHtml = "";
+        if (item.type === "mcq") {
+          const formattedQ = esc(item.prompt).replace(
+            /_{3,}/g,
+            answered
+              ? `<span class="inline-block px-2 py-0.5 mx-1 rounded-lg font-extrabold ${isCorrect ? "bg-emerald-100 text-emerald-800" : "bg-indigo-100 text-indigo-800"} underline decoration-2">${esc(item.options[item.answerIndex])}</span>`
+              : `<span class="inline-block w-24 border-b-2 border-teal-500 mx-1"></span>`
+          );
+          bodyHtml = `
+            <div class="space-y-3">
+              <p class="text-base sm:text-xl font-semibold text-slate-900 leading-relaxed">${formattedQ}</p>
+              ${answered && item.sentenceZh ? `<div class="px-3.5 py-2.5 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs sm:text-sm text-indigo-950 font-medium"><strong class="text-indigo-700">📝 句子中譯：</strong>${esc(item.sentenceZh)}</div>` : ""}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${item.options.map((opt, idx) => {
+                let cls = "bg-white border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-800";
+                if (answered) {
+                  if (idx === item.answerIndex) cls = "bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-200";
+                  else if (idx === gq.selectedOption) cls = "bg-rose-50 border-rose-500 text-rose-950 ring-2 ring-rose-200";
+                  else cls = "bg-slate-50 border-slate-200 text-slate-600";
+                }
+                const note = (item.optionNotes && item.optionNotes[idx]) || "";
+                return `
+                  <button data-quiz-mcq="${idx}" ${answered ? "disabled" : ""} class="p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all ${cls}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="flex items-center gap-2.5 font-extrabold text-sm sm:text-base">
+                        <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
+                        <span>${esc(opt)}</span>
+                      </span>
+                      ${answered && idx === item.answerIndex ? '<span class="text-emerald-600 font-extrabold">✓</span>' : ""}
+                      ${answered && idx === gq.selectedOption && idx !== item.answerIndex ? '<span class="text-rose-600 font-extrabold">✗</span>' : ""}
+                    </div>
+                    ${answered && note ? `<div class="mt-1.5 pl-8 text-xs font-medium ${idx === item.answerIndex ? "text-emerald-800" : "text-slate-500"}">${esc(note)}</div>` : ""}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else if (item.type === "error") {
+          bodyHtml = `
+            <p class="text-xs sm:text-sm font-bold text-slate-600">${esc(item.prompt)}</p>
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 text-base sm:text-lg leading-loose text-slate-900 font-medium">
+              ${item.segments.map((seg, idx) => {
+                let segCls = "bg-white border-b-2 border-indigo-400 text-indigo-950 hover:bg-indigo-100 cursor-pointer";
+                if (answered) {
+                  if (idx === item.answerIndex) segCls = "bg-emerald-100 border-b-2 border-emerald-600 text-emerald-950 ring-2 ring-emerald-300";
+                  else if (idx === gq.selectedOption) segCls = "bg-rose-100 border-b-2 border-rose-600 text-rose-950 ring-2 ring-rose-300";
+                  else segCls = "bg-white/60 border-b border-slate-300 text-slate-500";
+                }
+                return `${esc(seg.pre)}<button type="button" data-quiz-err="${idx}" ${answered ? "disabled" : ""} class="inline-flex items-baseline gap-1 px-2 py-0.5 mx-0.5 rounded-lg font-bold transition-all ${segCls}"><span class="text-[11px] font-extrabold opacity-75">(${esc(seg.label)})</span><span>${esc(seg.text)}</span></button>`;
+              }).join("")}${esc(item.tail)}
+            </div>
+            ${answered ? `
+              <div class="space-y-2 animate-fade">
+                <div class="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 font-bold">🔧 正確修正：${esc(item.correction)}</div>
+                ${item.sentenceZh ? `<div class="px-3.5 py-2 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs sm:text-sm text-indigo-950"><strong>📝 正確句意：</strong>${esc(item.sentenceZh)}</div>` : ""}
+              </div>
+            ` : ""}
+          `;
+        } else if (item.type === "builder") {
+          bodyHtml = `
+            <div class="space-y-3">
+              <div class="px-4 py-3 rounded-2xl bg-teal-50 border border-teal-200 text-xs sm:text-sm font-bold text-teal-950">${esc(item.promptZh)}</div>
+              <div class="min-h-[76px] p-3.5 rounded-2xl border-2 border-dashed ${answered ? (isCorrect ? "border-emerald-400 bg-emerald-50/50" : "border-rose-400 bg-rose-50/50") : "border-slate-300 bg-slate-50"} flex flex-wrap gap-2 items-center">
+                ${gq.builderSelected.length === 0
+                  ? `<span class="text-xs text-slate-400 font-semibold">請依序點擊下方英文片段組合出完整句子...</span>`
+                  : gq.builderSelected.map((tok) => `
+                    <button type="button" data-unpick-tok="${tok.idx}" ${answered ? "disabled" : ""} class="px-3 py-1.5 rounded-xl bg-teal-600 text-white font-bold text-xs sm:text-sm shadow-xs hover:bg-teal-700">${esc(tok.text)}</button>
+                  `).join("")}
+              </div>
+              ${!answered ? `
+                <div class="flex flex-wrap gap-2 pt-1">
+                  ${gq.builderPool.map((tok) => `
+                    <button type="button" data-pick-tok="${tok.idx}" class="px-3 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-800 font-bold text-xs sm:text-sm shadow-xs transition-all">${esc(tok.text)}</button>
+                  `).join("")}
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <div class="flex gap-2">
+                    <button type="button" id="btnBuilderHint" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">💡 提示下一段</button>
+                    <button type="button" id="btnBuilderClear" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">↺ 清空重排</button>
+                  </div>
+                  <button type="button" id="btnBuilderSubmit" ${gq.builderPool.length > 0 ? "disabled" : ""} class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm shadow-sm disabled:opacity-40">✓ 檢查語序</button>
+                </div>
+              ` : `
+                <div class="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1 animate-fade">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-emerald-700">✅ 標準解答句型</span>
+                    <button data-speak="${esc(item.answerSentence)}" class="text-xs font-bold text-teal-700">🔊 朗讀</button>
+                  </div>
+                  <p class="text-sm sm:text-base font-extrabold text-emerald-950">${esc(item.answerSentence)}</p>
+                </div>
+              `}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="max-w-2xl mx-auto space-y-4 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
+              <span class="text-xs font-bold text-slate-600">第 ${gq.currentIndex + 1} / ${gq.items.length} 題</span>
+              <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-teal-600 h-2 rounded-full transition-all" style="width:${pct}%"></div></div>
+              <span class="text-xs font-bold text-emerald-600">答對 ${gq.correctCount}</span>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-lg border text-xs font-extrabold ${badge.cls}">${badge.text}</span>
+                ${linkedPoint ? `<span class="text-xs font-semibold text-slate-500 truncate max-w-[260px]">考點：${esc(linkedPoint.title)}</span>` : ""}
+              </div>
+
+              ${bodyHtml}
+
+              ${answered ? `
+                <div class="rounded-2xl p-4 border space-y-2 animate-fade ${isCorrect ? "bg-emerald-50/70 border-emerald-200" : "bg-rose-50/70 border-rose-200"}">
+                  <div class="font-extrabold text-sm ${isCorrect ? "text-emerald-800" : "text-rose-800"}">
+                    ${isCorrect ? "✅ 答對了！（+12 XP · SM-2 排程已推進）" : "❌ 答錯了（已自動收錄至錯題強化本）"}
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-800 leading-relaxed"><strong>解析：</strong>${esc(item.explanation)}</p>
+                  ${linkedPoint && linkedPoint.formula ? `<div class="text-xs font-mono font-bold text-teal-900 bg-teal-50 rounded-xl px-3 py-2 border border-teal-200">📐 公式：${esc(linkedPoint.formula)}</div>` : ""}
+                </div>
+                <div class="flex justify-end">
+                  <button id="quizNextBtn" class="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm">${gq.currentIndex + 1 < gq.items.length ? "下一題 →" : "查看成績報告 →"}</button>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      /* ---------------- VIEW 2: ACTIVE-RECALL GRAMMAR SRS ---------------- */
+      function renderSRSTab(stats) {
+        if (ui.srsSession.queue.length === 0 && ui.srsSession.reviewedThisSession === 0) {
+          ui.srsSession.queue = getDuePoints();
+        }
+        const sess = ui.srsSession;
+        const p = sess.queue[sess.currentIndex];
+
+        return `
+          <div class="max-w-3xl mx-auto space-y-4 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📐 文法主動糾錯 SM-2 複習引擎</h2>
+                <p class="text-xs sm:text-sm text-slate-500">先看「常見錯誤例句」自己抓錯並回想核心公式，再翻牌核對並排程下次複習天數！</p>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button id="srsDueBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${!sess.practiceAllMode ? "bg-teal-600 text-white border-teal-600" : "bg-white text-slate-700 border-slate-200"}">今日待複習 (${stats.dueCount})</button>
+                <button id="srsAllBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${sess.practiceAllMode ? "bg-teal-600 text-white border-teal-600" : "bg-white text-slate-700 border-slate-200"}">自由加練 (${stats.unlockedPoints})</button>
+              </div>
+            </div>
+
+            ${!p ? `
+              <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4">
+                <div class="text-4xl">🏆</div>
+                <h3 class="text-xl font-extrabold text-slate-900">今日文法複習已全部清空！</h3>
+                <p class="text-sm text-slate-600">本次已完成 ${sess.reviewedThisSession} 個核心文法重點，SM-2 記憶曲線已同步更新。</p>
+                <button id="srsAllBtn2" class="px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm">加練所有已解鎖文法重點</button>
+              </div>
+            ` : (() => {
+              const rec = getSRS(p.id);
+              return `
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex justify-between text-xs font-bold text-slate-500">
+                    <span>剩餘 ${sess.queue.length - sess.currentIndex} 題 · 本次已完成 ${sess.reviewedThisSession} 題</span>
+                    <span>Unit ${p.unitId} · EF ${rec.easeFactor.toFixed(2)}</span>
+                  </div>
+                  <div class="p-6 sm:p-8 space-y-5">
+                    <div class="text-center space-y-2">
+                      <span class="inline-block px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">${esc(p.examTag)}</span>
+                      <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">${esc(p.title)}</h3>
+                    </div>
+
+                    ${p.pitfallWrong ? `
+                      <div class="rounded-2xl bg-rose-50/80 border border-rose-200 p-4 space-y-1.5">
+                        <div class="text-xs font-extrabold text-rose-700">🔍 主動回憶挑戰：請問這句哪裡寫錯了？正確公式是什麼？</div>
+                        <p class="text-sm sm:text-base font-bold text-rose-950">❌ ${esc(p.pitfallWrong)}</p>
+                      </div>
+                    ` : ""}
+
+                    ${!sess.revealed ? `
+                      <div class="text-center pt-2">
+                        <button id="srsRevealBtn" class="px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-teal-700 text-white font-bold text-sm shadow-sm">👁️ 顯示核心公式、正確寫法與速記口訣</button>
+                      </div>
+                    ` : `
+                      <div class="space-y-4 pt-3 border-t border-slate-100 animate-fade">
+                        <div class="rounded-2xl bg-slate-900 text-teal-200 p-4 font-mono text-xs sm:text-sm font-bold">📐 公式：${esc(p.formula)}</div>
+                        ${p.pitfallRight ? `
+                          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1">
+                            <div class="text-xs font-extrabold text-emerald-700">✅ 正確道地寫法</div>
+                            <p class="text-sm sm:text-base font-bold text-emerald-950">${esc(p.pitfallRight)}</p>
+                            <p class="text-xs text-emerald-900/90 mt-1">${esc(p.pitfallWhy)}</p>
+                          </div>
+                        ` : ""}
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${esc(p.explanation)}</p>
+                        ${p.memoryTip ? `<div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs sm:text-sm text-amber-950 font-semibold">💡 ${esc(p.memoryTip)}</div>` : ""}
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-xs sm:text-sm space-y-1">
+                          <div class="flex justify-between items-center">
+                            <span class="font-bold text-slate-500 text-xs">實戰例句</span>
+                            <button data-speak="${esc(p.exampleEn)}" class="text-xs font-bold text-teal-700">🔊 朗讀</button>
+                          </div>
+                          <p class="font-medium text-slate-900">${esc(p.exampleEn)}</p>
+                          <p class="text-slate-600">${esc(p.exampleZh)}</p>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                          <button data-srs-rate="1" class="p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-center"><div class="font-extrabold text-sm">重來 Again</div><div class="text-[11px]">${formatIntervalLabel(rec, 1)}</div></button>
+                          <button data-srs-rate="3" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-center"><div class="font-extrabold text-sm">困難 Hard</div><div class="text-[11px]">${formatIntervalLabel(rec, 3)}</div></button>
+                          <button data-srs-rate="4" class="p-3 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-center"><div class="font-extrabold text-sm">良好 Good</div><div class="text-[11px]">${formatIntervalLabel(rec, 4)}</div></button>
+                          <button data-srs-rate="5" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-center"><div class="font-extrabold text-sm">簡單 Easy</div><div class="text-[11px]">${formatIntervalLabel(rec, 5)}</div></button>
+                        </div>
+                      </div>
+                    `}
+                  </div>
+                </div>
+              `;
+            })()}
+          </div>
+        `;
+      }
+
+      /* ---------------- VIEW 3: GRAMMAR FORMULA CHEAT SHEET ---------------- */
+      function renderCheatSheetTab() {
+        const all = getAllLoadedPoints();
+        const q = ui.cheatSearch.trim().toLowerCase();
+        const list = all.filter((p) => {
+          if (ui.cheatTrack !== "all" && p.track !== ui.cheatTrack) return false;
+          if (!q) return true;
+          return (
+            p.title.toLowerCase().includes(q) ||
+            p.formula.toLowerCase().includes(q) ||
+            p.explanation.toLowerCase().includes(q) ||
+            p.memoryTip.toLowerCase().includes(q)
+          );
+        });
+
+        return `
+          <div class="space-y-4 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📑 考前速查公式與避坑總表</h2>
+                  <p class="text-xs sm:text-sm text-slate-500">彙整所有已解鎖單元的核心公式、❌ 誤寫 vs. ✅ 正解與速記口訣，考前 5 分鐘快速掃描。</p>
+                </div>
+                <input id="cheatSearchInput" type="text" value="${esc(ui.cheatSearch)}" placeholder="搜尋公式、關鍵字（如 Should / had）..." class="sm:w-64 px-3 py-1.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[["all", "全部"], ["core", "核心句構"], ["toeic", "TOEIC"], ["toefl", "TOEFL"], ["ielts", "IELTS"]].map(([k, lbl]) => `
+                  <button data-cheat-track="${k}" class="px-3 py-1 rounded-lg text-xs font-bold ${ui.cheatTrack === k ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}">${lbl}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${list.map((p) => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-bold">Unit ${p.unitId} · ${esc(p.examTag)}</span>
+                    <button data-open-unit="${p.unitId}" class="text-xs font-bold text-teal-700 hover:underline">前往單元 →</button>
+                  </div>
+                  <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">${esc(p.title)}</h3>
+                  <div class="px-3 py-2 rounded-xl bg-slate-900 text-teal-200 font-mono text-xs font-bold">${esc(p.formula)}</div>
+                  ${p.pitfallWrong ? `<div class="text-xs text-rose-700">❌ ${esc(p.pitfallWrong)}</div>` : ""}
+                  ${p.pitfallRight ? `<div class="text-xs text-emerald-700 font-semibold">✅ ${esc(p.pitfallRight)}</div>` : ""}
+                  ${p.memoryTip ? `<div class="text-xs text-amber-900 bg-amber-50 rounded-lg px-2.5 py-1.5 border border-amber-100">💡 ${esc(p.memoryTip)}</div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      /* ---------------- VIEW 4: GRAMMAR MISTAKE NOTEBOOK ---------------- */
+      function renderMistakesTab() {
+        if (ui.quiz.active && ui.quiz.sourceUnitId === "mistakes") {
+          return `
+            <div class="space-y-4 animate-fade">
+              <button id="exitMistakeQuizBtn" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">← 返回文法錯題列表</button>
+              ${renderActiveQuizCard()}
+            </div>
+          `;
+        }
+
+        const entries = Object.entries(appData.mistakes)
+          .filter(([, m]) => m && m.count > 0)
+          .map(([id, m]) => ({ q: getQuizById(id), m }))
+          .filter((x) => x.q)
+          .sort((a, b) => b.m.count - a.m.count);
+
+        return `
+          <div class="space-y-4 animate-fade">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">🔥 文法錯題強化本</h2>
+                <p class="text-xs sm:text-sm text-slate-500">記錄你在填空選擇、病句抓錯與句型重組答錯的題目，集中消滅文法盲點。</p>
+              </div>
+              ${entries.length ? `<button id="startMistakeQuizBtn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm">🎯 重測全部文法錯題 (${entries.length} 題)</button>` : ""}
+            </div>
+
+            ${!entries.length ? `
+              <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center text-sm text-slate-500">✨ 目前沒有任何文法錯題紀錄！去挑戰 100 文法單元吧！</div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${entries.map(({ q, m }) => {
+                  const pt = getPointById(q.pointId);
+                  const preview = q.type === "mcq" ? q.prompt : q.type === "builder" ? q.answerSentence : (q.segments || []).map((s) => `${s.pre}${s.text}`).join("") + (q.tail || "");
+                  return `
+                    <div class="bg-white rounded-2xl border border-rose-200 p-4 space-y-2.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 text-[11px] font-bold">Unit ${q.unitId}</span>
+                          <span class="ml-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">錯 ${m.count} 次</span>
+                          ${pt ? `<h4 class="text-sm font-extrabold text-slate-900 mt-1">${esc(pt.title)}</h4>` : ""}
+                        </div>
+                        <button data-resolve-mistake="${esc(q.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold shrink-0">✓ 已掌握</button>
+                      </div>
+                      <p class="text-xs text-slate-800 font-medium bg-slate-50 p-2.5 rounded-xl border border-slate-100">${esc(preview)}</p>
+                      <p class="text-xs text-slate-600 leading-relaxed"><strong>解析：</strong>${esc(q.explanation)}</p>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      /* ---------------- VIEW 5: CLOUD SYNC, GEMINI MODEL & BACKUP ---------------- */
+      function renderSyncTab(stats) {
+        const lastSyncStr = syncConfig.lastSyncAt ? new Date(syncConfig.lastSyncAt).toLocaleString() : "尚未同步";
+        return `
+          <div class="max-w-4xl mx-auto space-y-5 animate-fade">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs sm:text-sm text-emerald-950 space-y-1">
+              <div class="font-extrabold">🛡️ 安全雙頁共用設計（絕不覆蓋單字進度）</div>
+              <p>本文法系統與你的單字系統（<code>index.html</code>）共用同一個 GitHub Gist 與 Token，但文法進度會獨立儲存在 Gist 內的 <code>${GIST_GRAMMAR_FILENAME}</code> 檔案中，100% 不會影響你原本的單字進度！</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- GitHub Gist & Gemini Settings -->
+              <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3.5">
+                <h3 class="text-base font-extrabold text-slate-900">☁️ GitHub Gist 同步與 Gemini AI 設定</h3>
+                <div class="space-y-2.5 text-xs">
+                  <div>
+                    <label class="font-bold text-slate-700 block mb-1">GitHub Personal Access Token（僅需 gist 權限）</label>
+                    <input id="inpToken" type="password" value="${esc(syncConfig.githubToken)}" placeholder="ghp_xxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                  </div>
+                  <div>
+                    <label class="font-bold text-slate-700 block mb-1">GitHub Gist ID（可直接沿用單字系統的同一個 Gist ID）</label>
+                    <input id="inpGistId" type="text" value="${esc(syncConfig.gistId)}" placeholder="貼上既有 Gist ID，或留空按下方建立新 Gist" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                  </div>
+                  <div>
+                    <label class="font-bold text-slate-700 block mb-1">Gemini API Key（用於生成單元 4–100）</label>
+                    <input id="inpGeminiKey" type="password" value="${esc(syncConfig.geminiApiKey)}" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                  </div>
+                  <div>
+                    <label class="font-bold text-slate-700 block mb-1">Gemini 模型名稱（若遇 HTTP 404 可切換）</label>
+                    <select id="selGeminiModel" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono">
+                      <option value="gemini-3-flash-preview" ${syncConfig.geminiModel === "gemini-3-flash-preview" ? "selected" : ""}>gemini-3-flash-preview（預設）</option>
+                      <option value="gemini-3.5-flash-lite" ${syncConfig.geminiModel === "gemini-3.5-flash-lite" ? "selected" : ""}>gemini-3.5-flash-lite（GitHub Pages 免費金鑰推薦）</option>
+                      <option value="gemini-2.5-flash" ${syncConfig.geminiModel === "gemini-2.5-flash" ? "selected" : ""}>gemini-2.5-flash</option>
+                    </select>
+                  </div>
+                  <label class="flex items-center gap-2 pt-1 font-semibold text-slate-700 cursor-pointer">
+                    <input id="chkAutoSync" type="checkbox" ${syncConfig.autoSync ? "checked" : ""} class="rounded text-teal-600" />
+                    <span>作答與生成後自動同步至 GitHub Gist</span>
+                  </label>
+                </div>
+
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button id="btnSaveCfg" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-teal-700 text-white font-bold text-xs">💾 儲存設定並立即同步</button>
+                  <button id="btnCreateGist" class="px-3.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-xs">🚀 建立新私密 Gist</button>
+                </div>
+                <div class="text-[11px] text-slate-400">上次同步時間：${esc(lastSyncStr)}</div>
+              </div>
+
+              <!-- Pairing Code & JSON Backup -->
+              <div class="space-y-4">
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+                  <h3 class="text-base font-extrabold text-slate-900">📱 跨裝置快速配對碼（手機 ↔ 平板）</h3>
+                  <p class="text-xs text-slate-500">一鍵打包 Token、Gist ID、Gemini Key 與模型設定，貼到另一台裝置立刻同步。</p>
+                  <button id="btnCopyPair" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">📋 複製本機配對碼</button>
+                  <div class="flex gap-2">
+                    <input id="inpPairCode" type="text" placeholder="貼上另一台裝置的配對碼..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+                    <button id="btnImportPair" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs shrink-0">一鍵匯入</button>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+                  <h3 class="text-base font-extrabold text-slate-900">💾 本機 JSON 備份與還原</h3>
+                  <p class="text-xs text-slate-500">已解鎖 ${stats.loadedUnits} 個文法單元（共 ${stats.unlockedPoints} 個重點 · ${stats.xp} XP）</p>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="btnExportJson" class="py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">📤 匯出 JSON 備份</button>
+                    <label class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-center cursor-pointer">
+                      📥 匯入 JSON 還原
+                      <input id="inpImportJson" type="file" accept=".json,application/json" class="hidden" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* =========================================================================
+       * 10. EVENT BINDINGS
+       * ========================================================================= */
+      function bindEvents() {
+        document.querySelectorAll("[data-open-unit]").forEach((b) => {
+          b.addEventListener("click", () => {
+            ui.selectedUnitId = Number(b.dataset.openUnit);
+            ui.unitSubMode = "study";
+            ui.generationError = null;
+            ui.quiz.active = false;
+            ui.activeTab = "map";
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
+
+        document.getElementById("backToMapBtn")?.addEventListener("click", () => {
+          ui.selectedUnitId = null;
+          ui.quiz.active = false;
+          renderAll();
+        });
+
+        document.getElementById("kpiGoSRS")?.addEventListener("click", () => {
+          ui.activeTab = "srs";
+          initSRSSession(false);
+        });
+        document.getElementById("kpiGoMistakes")?.addEventListener("click", () => {
+          ui.activeTab = "mistakes";
+          renderAll();
+        });
+
+        document.querySelectorAll("[data-track]").forEach((b) => {
+          b.addEventListener("click", () => { ui.trackFilter = b.dataset.track; renderAll(); });
+        });
+        document.querySelectorAll("[data-range]").forEach((b) => {
+          b.addEventListener("click", () => { ui.rangePage = Number(b.dataset.range); renderAll(); });
+        });
+        const mapSearch = document.getElementById("mapSearchInput");
+        if (mapSearch) {
+          mapSearch.addEventListener("input", (e) => {
+            ui.searchQuery = e.target.value;
+            renderAll();
+            const el = document.getElementById("mapSearchInput");
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+          });
+        }
+        document.getElementById("statusSelect")?.addEventListener("change", (e) => { ui.statusFilter = e.target.value; renderAll(); });
+
+        document.querySelectorAll("[data-submode]").forEach((b) => {
+          b.addEventListener("click", () => { ui.unitSubMode = b.dataset.submode; renderAll(); });
+        });
+        document.getElementById("btnGenUnit")?.addEventListener("click", (e) => {
+          generateGrammarUnit(Number(e.currentTarget.dataset.genUnit));
+        });
+        document.querySelectorAll("[data-mark-point]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const pid = b.dataset.markPoint;
+            appData.srs[pid] = computeNextSM2(getSRS(pid), 4);
+            appData.stats.xp = (appData.stats.xp || 0) + 8;
+            saveLocalData(true);
+            showToast("📐 已排入文法 SM-2 長久複習（+8 XP）！", "success");
+            renderAll();
+          });
+        });
+
+        // Quiz Events
+        document.querySelectorAll("[data-start-quiz]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const uid = Number(b.dataset.startQuiz);
+            const u = getUnitData(uid);
+            if (u) startQuiz(u.quizzes, `文法單元 ${uid} 實戰測驗`, uid, b.dataset.qtype || "all");
+          });
+        });
+        document.querySelectorAll("[data-quiz-mcq]").forEach((b) => {
+          b.addEventListener("click", () => submitMCQ(Number(b.dataset.quizMcq)));
+        });
+        document.querySelectorAll("[data-quiz-err]").forEach((b) => {
+          b.addEventListener("click", () => submitErrorSpot(Number(b.dataset.quizErr)));
+        });
+        document.querySelectorAll("[data-pick-tok]").forEach((b) => {
+          b.addEventListener("click", () => pickToken(Number(b.dataset.pickTok)));
+        });
+        document.querySelectorAll("[data-unpick-tok]").forEach((b) => {
+          b.addEventListener("click", () => unpickToken(Number(b.dataset.unpickTok)));
+        });
+        document.getElementById("btnBuilderHint")?.addEventListener("click", hintToken);
+        document.getElementById("btnBuilderClear")?.addEventListener("click", clearTokens);
+        document.getElementById("btnBuilderSubmit")?.addEventListener("click", submitBuilder);
+        document.getElementById("quizNextBtn")?.addEventListener("click", nextQuestion);
+        document.getElementById("retryWrongQuizBtn")?.addEventListener("click", () => {
+          const qs = ui.quiz.wrongQuizIds.map((id) => getQuizById(id)).filter(Boolean);
+          if (qs.length) startQuiz(qs, "文法錯題重測", ui.quiz.sourceUnitId, "all");
+        });
+        document.getElementById("restartQuizBtn")?.addEventListener("click", () => {
+          if (typeof ui.quiz.sourceUnitId === "number") {
+            const u = getUnitData(ui.quiz.sourceUnitId);
+            if (u) startQuiz(u.quizzes, `文法單元 ${u.unitId} 實戰測驗`, u.unitId, "all");
+          } else {
+            const list = Object.keys(appData.mistakes).filter((id) => appData.mistakes[id]?.count > 0).map((id) => getQuizById(id)).filter(Boolean);
+            if (list.length) startQuiz(list, "文法錯題專項重測", "mistakes", "all");
+          }
+        });
+        document.getElementById("exitQuizBtn")?.addEventListener("click", () => { ui.quiz.active = false; ui.unitSubMode = "study"; renderAll(); });
+
+        // SRS Events
+        document.getElementById("srsRevealBtn")?.addEventListener("click", () => { ui.srsSession.revealed = true; renderAll(); });
+        document.querySelectorAll("[data-srs-rate]").forEach((b) => {
+          b.addEventListener("click", () => rateSRS(Number(b.dataset.srsRate)));
+        });
+        document.getElementById("srsDueBtn")?.addEventListener("click", () => initSRSSession(false));
+        document.getElementById("srsAllBtn")?.addEventListener("click", () => initSRSSession(true));
+        document.getElementById("srsAllBtn2")?.addEventListener("click", () => initSRSSession(true));
+
+        // Cheat Sheet Events
+        const cSearch = document.getElementById("cheatSearchInput");
+        if (cSearch) {
+          cSearch.addEventListener("input", (e) => {
+            ui.cheatSearch = e.target.value;
+            renderAll();
+            const el = document.getElementById("cheatSearchInput");
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+          });
+        }
+        document.querySelectorAll("[data-cheat-track]").forEach((b) => {
+          b.addEventListener("click", () => { ui.cheatTrack = b.dataset.cheatTrack; renderAll(); });
+        });
+
+        // Mistakes Events
+        document.getElementById("startMistakeQuizBtn")?.addEventListener("click", () => {
+          const list = Object.keys(appData.mistakes).filter((id) => appData.mistakes[id]?.count > 0).map((id) => getQuizById(id)).filter(Boolean);
+          if (list.length) startQuiz(list, "文法錯題專項重測", "mistakes", "all");
+        });
+        document.getElementById("exitMistakeQuizBtn")?.addEventListener("click", () => { ui.quiz.active = false; renderAll(); });
+        document.querySelectorAll("[data-resolve-mistake]").forEach((b) => {
+          b.addEventListener("click", () => {
+            delete appData.mistakes[b.dataset.resolveMistake];
+            saveLocalData(true);
+            showToast("已將該題移出錯題本！", "success");
+            renderAll();
+          });
+        });
+
+        // Speech buttons
+        document.querySelectorAll("[data-speak]").forEach((b) => {
+          b.addEventListener("click", (e) => { e.stopPropagation(); speakText(b.dataset.speak); });
+        });
+
+        // Sync & Settings Events
+        document.getElementById("btnSaveCfg")?.addEventListener("click", () => {
+          syncConfig.githubToken = (document.getElementById("inpToken")?.value || "").trim();
+          syncConfig.gistId = (document.getElementById("inpGistId")?.value || "").trim();
+          syncConfig.geminiApiKey = (document.getElementById("inpGeminiKey")?.value || "").trim();
+          syncConfig.geminiModel = document.getElementById("selGeminiModel")?.value || "gemini-3-flash-preview";
+          syncConfig.autoSync = !!document.getElementById("chkAutoSync")?.checked;
+          saveConfig();
+          showToast("設定已儲存！", "success");
+          if (syncConfig.githubToken && syncConfig.gistId) smartSyncGist(false);
+          else renderAll();
+        });
+
+        document.getElementById("btnCreateGist")?.addEventListener("click", () => {
+          syncConfig.githubToken = (document.getElementById("inpToken")?.value || "").trim();
+          saveConfig();
+          createNewGistForGrammar();
+        });
+
+        document.getElementById("btnCopyPair")?.addEventListener("click", () => {
+          const payload = {
+            t: syncConfig.githubToken,
+            g: syncConfig.gistId,
+            k: syncConfig.geminiApiKey,
+            m: syncConfig.geminiModel
+          };
+          copyTextFallback(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+        });
+
+        document.getElementById("btnImportPair")?.addEventListener("click", () => {
+          const code = (document.getElementById("inpPairCode")?.value || "").trim();
+          if (!code) return showToast("請先貼上配對碼。", "warning");
+          try {
+            const obj = JSON.parse(decodeURIComponent(escape(atob(code))));
+            if (obj.t) syncConfig.githubToken = obj.t;
+            if (obj.g) syncConfig.gistId = obj.g;
+            if (obj.k) syncConfig.geminiApiKey = obj.k;
+            if (obj.m) syncConfig.geminiModel = obj.m;
+            saveConfig();
+            showToast("配對碼匯入成功，正在同步進度...", "success");
+            if (syncConfig.githubToken && syncConfig.gistId) smartSyncGist(false);
+            else renderAll();
+          } catch (_) {
+            showToast("配對碼格式不正確。", "error");
+          }
+        });
+
+        document.getElementById("btnExportJson")?.addEventListener("click", () => {
+          const d = new Date().toISOString().slice(0, 10);
+          downloadFile(`LexiForge_Grammar_Backup_${d}.json`, JSON.stringify(appData, null, 2), "application/json;charset=utf-8");
+          showToast("已匯出文法系統 JSON 備份！", "success");
+        });
+
+        document.getElementById("inpImportJson")?.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const incoming = normalizeState(JSON.parse(String(ev.target.result || "")));
+              appData = mergeStates(appData, incoming);
+              saveLocalData(true);
+              showToast("成功匯入並合併文法進度！", "success");
+              renderAll();
+            } catch (err) {
+              showToast("JSON 解析失敗，請確認檔案格式。", "error");
+            }
+          };
+          reader.readAsText(file, "utf-8");
+        });
+      }
+
+      /* =========================================================================
+       * 11. STATIC HEADER CONTROLS & BOOT
+       * ========================================================================= */
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ui.activeTab = btn.dataset.tab;
+          if (ui.activeTab === "map") ui.selectedUnitId = null;
+          if (ui.activeTab === "srs") { initSRSSession(false); return; }
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      document.getElementById("brandHomeBtn").addEventListener("click", () => {
+        ui.activeTab = "map";
+        ui.selectedUnitId = null;
+        ui.quiz.active = false;
+        renderAll();
+      });
+
+      document.getElementById("speechRateBtn").addEventListener("click", () => {
+        ui.speechRate = ui.speechRate === 1.0 ? 1.2 : ui.speechRate === 1.2 ? 0.8 : 1.0;
+        document.getElementById("speechRateLabel").textContent = `${ui.speechRate.toFixed(1)}x`;
+      });
+
+      document.getElementById("quickSyncBtn").addEventListener("click", () => {
+        if (!syncConfig.githubToken || !syncConfig.gistId) {
+          ui.activeTab = "sync";
+          renderAll();
+        } else {
+          smartSyncGist(false);
+        }
+      });
+
+      // Boot
+      renderAll();
+      if (syncConfig.githubToken && syncConfig.gistId) {
+        smartSyncGist(true);
+      } else {
+        setSyncPill("idle", "本機模式");
+      }
+    })();
+  </script>
+</body>
+</html>
